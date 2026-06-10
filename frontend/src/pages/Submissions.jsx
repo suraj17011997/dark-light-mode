@@ -42,6 +42,18 @@ export default function Submissions() {
               </div>
             </div>
 
+            <div className="mt-3 pt-3 border-t border-slate-100">
+              <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1.5">ACORD forms received</div>
+              <div className="flex flex-wrap gap-1">
+                <span className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">ACORD 125</span>
+                {(s.lob === "CGL") && <span className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">ACORD 126</span>}
+                {(s.lob === "Commercial Auto") && <span className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">ACORD 127</span>}
+                {(s.lob === "Workers Comp") && <span className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">ACORD 130</span>}
+                <span className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">Loss Runs</span>
+                <span className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">Prior Policy</span>
+              </div>
+            </div>
+
             <Link to={`/policies/${s.id}`} className="mt-4 flex items-center justify-center gap-1.5 w-full px-3 py-2 bg-slate-900 text-white rounded-md text-xs font-semibold hover:bg-slate-800" data-testid={`open-submission-${s.id}`}>
               Open submission <ArrowRight className="w-3 h-3" />
             </Link>

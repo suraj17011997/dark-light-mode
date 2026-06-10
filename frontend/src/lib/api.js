@@ -16,4 +16,11 @@ export const api = {
   meta: () => client.get("/meta").then((r) => r.data),
   explain: (id, discrepancy) =>
     client.post(`/policies/${id}/explain`, { discrepancy }).then((r) => r.data),
+  validationRules: (lob) => client.get("/validation-rules", { params: lob ? { lob } : {} }).then((r) => r.data),
+  integrations: () => client.get("/integrations").then((r) => r.data),
+  decisionMatrix: () => client.get("/decision-matrix").then((r) => r.data),
+  operatingModel: () => client.get("/operating-model").then((r) => r.data),
+  reports: (id) => client.get(`/policies/${id}/reports`).then((r) => r.data),
+  exceptionAction: (id, discId, action) =>
+    client.post(`/policies/${id}/exceptions/${discId}/action`, { action }).then((r) => r.data),
 };

@@ -17,6 +17,12 @@ from seed_data import (
     STAGES,
     LOBS,
 )
+from validation_rules import (
+    VALIDATION_RULES,
+    INTEGRATIONS,
+    DECISION_MATRIX,
+    OPERATING_MODEL,
+)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -257,6 +263,121 @@ async def list_exceptions():
 @api_router.get("/meta")
 async def meta():
     return {"stages": STAGES, "lobs": LOBS}
+
+
+@api_router.get("/validation-rules")
+async def validation_rules(lob: Optional[str] = None):
+    """Full validation domain matrix per LOB — from Policy Checking Scope Document."""
+    if lob:
+        rows = VALIDATION_RULES.get(lob, [])
+        return {
+            "lob": lob,
+            "domains": [
+                {"domain": d, "fields": f, "source_of_truth": s, "validation_logic": v}
+                for d, f, s, v in rows
+            ],
+        }
+    return {
+        "by_lob": {
+            k: [
+                {"domain": d, "fields": f, "source_of_truth": s, "validation_logic": v}
+                for d, f, s, v in v_rows
+            ]
+            for k, v_rows in VALIDATION_RULES.items()
+        }
+    }
+
+
+@api_router.get("/integrations")
+async def integrations():
+    return INTEGRATIONS
+
+
+@api_router.get("/decision-matrix")
+async def decision_matrix():
+    return DECISION_MATRIX
+
+
+@api_router.get("/operating-model")
+async def operating_model():
+    return OPERATING_MODEL
+
+
+@api_router.get("/policies/{policy_id}/reports")
+async def policy_reports(policy_id: str):
+    """Return the four output artifacts described in the scope doc."""
+    p = await db.policies.find_one({"id": policy_id}, {"_id": 0})
+    if not p:
+        raise HTTPException(404, "Policy not found")
+    disc = await db.discrepancies.find_one({"policy_id": policy_id}, {"_id": 0})
+    log = await db.agent_logs.find_one({"policy_id": policy_id}, {"_id": 0})
+    items = disc.get("items", []) if disc else []
+    events = log.get("events", []) if log else []
+    open_items = [d for d in items if d.get("status") == "Open"]
+    crit = sum(1 for d in open_items if d["severity"] == "Critical")
+    high = sum(1 for d in open_items if d["severity"] == "High")
+    med = sum(1 for d in open_items if d["severity"] == "Medium")
+    return {
+        "validation_report": {
+            "name": "Validation Report",
+            "purpose": "Rule execution summary",
+            "rules_executed": 87,
+            "rules_passed": 87 - len(open_items),
+            "rules_failed": len(open_items),
+            "domains_checked": len(set(d["domain"] for d in items)),
+        },
+        "discrepancy_report": {
+            "name": "Discrepancy Report",
+            "purpose": "Exception inventory",
+            "total": len(items),
+            "open": len(open_items),
+            "by_severity": {"Critical": crit, "High": high, "Medium": med},
+        },
+        "audit_report": {
+            "name": "Audit Report",
+            "purpose": "Validation audit trail",
+            "agent_events": len(events),
+            "duration_seconds": sum(e.get("duration_ms", 0) for e in events) / 1000.0,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+        },
+        "release_recommendation": {
+            "name": "Release Recommendation",
+            "purpose": "Policy disposition",
+            "decision": p.get("decision") or "Pending",
+            "health_score": max(0, 100 - (crit * 25 + high * 10 + med * 4)),
+            "rationale": (
+                f"{crit} critical, {high} high, {med} medium discrepancies detected. "
+                "Auto-clear blocked by critical issues." if crit else
+                "Review required for high-severity items." if high else
+                "All validations passed — policy may be released."
+            ),
+        },
+    }
+
+
+@api_router.post("/policies/{policy_id}/exceptions/{disc_id}/action")
+async def exception_action(policy_id: str, disc_id: str, payload: Dict[str, str]):
+    """Apply one of the 5 reviewer actions: accept_policy | accept_source | approve | escalate | request_correction."""
+    action = payload.get("action", "approve")
+    label_map = {
+        "accept_policy": ("Resolved", "Exception closed - policy value accepted"),
+        "accept_source": ("Open", "Correction requested - source value accepted"),
+        "approve": ("Resolved", "Exception documented and approved"),
+        "escalate": ("Open", "Escalated to underwriter/carrier"),
+        "request_correction": ("Open", "Policy correction initiated with carrier"),
+    }
+    new_status, note = label_map.get(action, ("Open", "Action pending"))
+    disc = await db.discrepancies.find_one({"policy_id": policy_id})
+    if not disc:
+        raise HTTPException(404, "Discrepancies not found")
+    updated = []
+    for d in disc.get("items", []):
+        if d["id"] == disc_id:
+            d["status"] = new_status
+            d["note"] = f"{d.get('note', '')} | {note}".strip(" |")
+        updated.append(d)
+    await db.discrepancies.update_one({"policy_id": policy_id}, {"$set": {"items": updated}})
+    return {"ok": True, "status": new_status, "note": note}
 
 
 # ---------- LLM-powered explanation ----------

@@ -63,10 +63,14 @@ export default function PolicyChecking() {
 
   const { policy, discrepancies, agent_log } = data;
   const openDiscs = discrepancies.filter((d) => d.status === "Open");
+  const crit = openDiscs.filter((d) => d.severity === "Critical").length;
+  const high = openDiscs.filter((d) => d.severity === "High").length;
+  const med = openDiscs.filter((d) => d.severity === "Medium").length;
+  const healthScore = Math.max(0, 100 - (crit * 25 + high * 10 + med * 4));
   const counts = {
-    Critical: openDiscs.filter((d) => d.severity === "Critical").length,
-    High: openDiscs.filter((d) => d.severity === "High").length,
-    Medium: openDiscs.filter((d) => d.severity === "Medium").length,
+    Critical: crit,
+    High: high,
+    Medium: med,
     Low: openDiscs.filter((d) => d.severity === "Low").length,
   };
 
@@ -97,6 +101,14 @@ export default function PolicyChecking() {
     } finally {
       setExplaining(false);
     }
+  };
+
+  const applyAction = async (action) => {
+    if (!selectedDisc) return;
+    await api.exceptionAction(id, selectedDisc.id, action);
+    const fresh = await api.policy(id);
+    setData(fresh);
+    setSelectedDisc(null);
   };
 
   const releasePolicy = async () => {
@@ -160,6 +172,10 @@ export default function PolicyChecking() {
             <Badge variant="severity" className="bg-white/70">High {counts.High}</Badge>
             <Badge variant="severity" className="bg-white/70">Medium {counts.Medium}</Badge>
             <Badge variant="severity" className="bg-white/70">Low {counts.Low}</Badge>
+            <div className="ml-3 flex items-center gap-1.5 px-2.5 py-1 bg-white/70 rounded-full border border-current">
+              <span className="text-[10px] uppercase tracking-widest font-semibold opacity-70">Health</span>
+              <span className="font-mono-data text-sm font-bold" data-testid="health-score">{healthScore}/100</span>
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -342,6 +358,28 @@ export default function PolicyChecking() {
                 <FormattedMarkdown text={explanation} />
               </div>
             )}
+          </div>
+          <div className="border-t border-slate-200 p-4 bg-slate-50">
+            <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-2">
+              Reviewer actions
+            </div>
+            <div className="grid grid-cols-2 gap-2" data-testid="reviewer-actions">
+              <button onClick={() => applyAction("accept_policy")} className="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-md font-semibold hover:bg-white" data-testid="action-accept-policy">
+                Accept Policy Value
+              </button>
+              <button onClick={() => applyAction("accept_source")} className="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-md font-semibold hover:bg-white" data-testid="action-accept-source">
+                Accept Source Value
+              </button>
+              <button onClick={() => applyAction("approve")} className="px-2.5 py-1.5 text-[11px] bg-emerald-600 text-white rounded-md font-semibold hover:bg-emerald-700" data-testid="action-approve">
+                Approve Exception
+              </button>
+              <button onClick={() => applyAction("escalate")} className="px-2.5 py-1.5 text-[11px] bg-amber-600 text-white rounded-md font-semibold hover:bg-amber-700" data-testid="action-escalate">
+                Escalate
+              </button>
+              <button onClick={() => applyAction("request_correction")} className="col-span-2 px-2.5 py-1.5 text-[11px] bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800" data-testid="action-request-correction">
+                Request Correction
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -10,7 +10,13 @@ import Exceptions from "@/pages/Exceptions";
 import Submissions from "@/pages/Submissions";
 import MarketClearance from "@/pages/MarketClearance";
 import Quoting from "@/pages/Quoting";
+import Proposal from "@/pages/Proposal";
 import Binding from "@/pages/Binding";
+import Issuance from "@/pages/Issuance";
+import Release from "@/pages/Release";
+import Reports from "@/pages/Reports";
+import ValidationRules from "@/pages/ValidationRules";
+import Integrations from "@/pages/Integrations";
 
 function App() {
   return (
@@ -24,10 +30,16 @@ function App() {
           <Route path="/submissions" element={<Submissions />} />
           <Route path="/market-clearance" element={<MarketClearance />} />
           <Route path="/quoting" element={<Quoting />} />
+          <Route path="/proposal" element={<Proposal />} />
           <Route path="/binding" element={<Binding />} />
+          <Route path="/issuance" element={<Issuance />} />
           <Route path="/checking" element={<PolicyChecking />} />
           <Route path="/checking/:id" element={<PolicyChecking />} />
+          <Route path="/release" element={<Release />} />
           <Route path="/exceptions" element={<Exceptions />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/validation-rules" element={<ValidationRules />} />
+          <Route path="/integrations" element={<Integrations />} />
         </Route>
       </Routes>
     </BrowserRouter>

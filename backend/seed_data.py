@@ -169,14 +169,15 @@ def generate_discrepancies(policy_id, lob):
 def generate_agent_log(policy_id):
     base = _now() - timedelta(minutes=5)
     agents = [
-        ("Retrieval Agent", "Fetched 4 source documents and the issued policy.", 8),
+        ("Retrieval Agent", "Fetched policy artifact package (4 source docs + issued policy).", 8),
         ("Classification Agent", "Classified documents: Binder, ACORD 125, Rating Worksheet, Declarations.", 14),
-        ("Extraction Agent", "Extracted 142 data fields across all documents.", 32),
-        ("Source-of-Truth Agent", "Assigned source-of-truth per field per LOB ruleset.", 41),
+        ("Extraction Agent", "Extracted 142 structured data fields across all documents.", 32),
+        ("Source-of-Truth Agent", "Assigned authoritative field mapping per LOB ruleset.", 41),
         ("Validation Agent", "Executed 87 validation rules across Header, Coverage, Schedule, Financial.", 78),
-        ("Compliance Agent", "Verified state-specific forms and endorsements.", 92),
-        ("Exception Agent", "Generated prioritized exception package.", 104),
-        ("Audit Agent", "Persisted validation trail and audit record.", 110),
+        ("Compliance Agent", "Verified state-specific forms, regulatory mandates, and endorsements.", 92),
+        ("Exception Agent", "Generated prioritized discrepancy package by severity.", 104),
+        ("Resolution Agent", "Recommended remediation actions for each discrepancy.", 118),
+        ("Audit Agent", "Persisted validation history and immutable audit record.", 124),
     ]
     log = []
     for i, (name, msg, secs) in enumerate(agents):

@@ -55,7 +55,7 @@ export default function Quoting() {
         </div>
         <h1 className="font-heading text-4xl font-bold tracking-tight text-slate-900">Quoting Workbench</h1>
         <p className="text-sm text-slate-500 mt-2 max-w-2xl">
-          Compare carrier quotes side-by-side. Each quote is generated from the carrier's rating engine using submission data and underwriting guidelines.
+          Compare carrier quotes side-by-side. Each quote is generated from the carrier&apos;s rating engine using submission data and underwriting guidelines.
         </p>
       </div>
 
@@ -136,7 +136,7 @@ export default function Quoting() {
                         <Calculator className="w-4 h-4 text-slate-400" />
                         <span className="font-heading text-base font-bold">{q.carrier}</span>
                       </div>
-                      <span className="text-[10px] font-mono-data text-slate-500">Rcv'd in {q.response_time}</span>
+                      <span className="text-[10px] font-mono-data text-slate-500">Rcv&apos;d in {q.response_time}</span>
                     </div>
 
                     <div className="font-heading text-3xl font-bold text-slate-900 mb-1">
@@ -186,7 +186,7 @@ export default function Quoting() {
                 <Sparkles className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
                 <div className="text-xs leading-relaxed">
                   <span className="font-semibold text-white">AI Pricing Insight:</span>{" "}
-                  Liberty Mutual's quote is 4% below your target and within carrier guidelines. The Hartford offers
+                  Liberty Mutual&apos;s quote is 4% below your target and within carrier guidelines. The Hartford offers
                   the largest discount but requires a higher deductible — consider as a value-add option for the insured.
                 </div>
               </div>

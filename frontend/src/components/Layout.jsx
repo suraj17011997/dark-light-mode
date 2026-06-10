@@ -14,6 +14,12 @@ import {
   Target,
   Calculator,
   ShieldCheck,
+  FileSignature,
+  Layers,
+  Send,
+  BookOpen,
+  FileText,
+  Plug,
 } from "lucide-react";
 
 const navSections = [
@@ -28,17 +34,28 @@ const navSections = [
   {
     label: "Lifecycle Workbenches",
     items: [
-      { to: "/submissions", label: "Submissions", icon: Inbox, testid: "nav-submissions" },
+      { to: "/submissions", label: "Submission & Intake", icon: Inbox, testid: "nav-submissions" },
       { to: "/market-clearance", label: "Market Clearance", icon: Target, testid: "nav-market-clearance" },
       { to: "/quoting", label: "Quoting & Rating", icon: Calculator, testid: "nav-quoting" },
+      { to: "/proposal", label: "Proposal", icon: FileSignature, testid: "nav-proposal" },
       { to: "/binding", label: "Binding", icon: ShieldCheck, testid: "nav-binding" },
+      { to: "/issuance", label: "Policy Issuance", icon: Layers, testid: "nav-issuance" },
       { to: "/checking", label: "Policy Checking", icon: FileSearch, testid: "nav-checking" },
+      { to: "/release", label: "Release & Delivery", icon: Send, testid: "nav-release" },
     ],
   },
   {
     label: "Operations",
     items: [
       { to: "/exceptions", label: "Exceptions", icon: ShieldAlert, testid: "nav-exceptions" },
+      { to: "/reports", label: "Reports & Audit", icon: FileText, testid: "nav-reports" },
+    ],
+  },
+  {
+    label: "Configuration",
+    items: [
+      { to: "/validation-rules", label: "Validation Rules", icon: BookOpen, testid: "nav-validation-rules" },
+      { to: "/integrations", label: "Integrations", icon: Plug, testid: "nav-integrations" },
     ],
   },
 ];
