@@ -435,26 +435,40 @@ function PickPolicy() {
           AI agents validate issued policies against source-of-truth documents. Select a policy below to open the workbench.
         </p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {policies.slice(0, 12).map((p) => (
-          <Link
-            to={`/checking/${p.id}`}
-            key={p.id}
-            className="bg-white border border-slate-200 rounded-md p-4 hover:border-slate-400 hover:shadow-sm"
-            data-testid={`pick-policy-${p.id}`}
-          >
-            <div className="flex items-start justify-between mb-2">
-              <div className="font-mono-data text-xs text-slate-500">{p.policy_number}</div>
-              <Badge variant="stage">{p.lob}</Badge>
-            </div>
-            <div className="font-semibold text-slate-900">{p.insured_name}</div>
-            <div className="text-xs text-slate-500 mt-1">{p.carrier}</div>
-            <div className="flex items-center justify-between mt-3">
-              <span className="font-mono-data text-sm font-bold">{formatCurrency(p.premium)}</span>
-              {p.decision && <Badge variant="decision">{p.decision}</Badge>}
-            </div>
-          </Link>
-        ))}
+      <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
+        <table className="w-full" data-testid="pick-policy-table">
+          <thead>
+            <tr className="border-b-2 border-slate-200 bg-slate-50">
+              <th className="text-left text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">Policy #</th>
+              <th className="text-left text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">Insured</th>
+              <th className="text-left text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">LOB</th>
+              <th className="text-left text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">Carrier</th>
+              <th className="text-right text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">Premium</th>
+              <th className="text-left text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">Decision</th>
+              <th className="text-right text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {policies.map((p) => (
+              <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50" data-testid={`pick-policy-${p.id}`}>
+                <td className="px-4 py-3 font-mono-data text-sm text-slate-900">{p.policy_number}</td>
+                <td className="px-4 py-3 text-sm font-medium text-slate-900">{p.insured_name}</td>
+                <td className="px-4 py-3"><Badge variant="stage">{p.lob}</Badge></td>
+                <td className="px-4 py-3 text-sm text-slate-600">{p.carrier}</td>
+                <td className="px-4 py-3 text-right font-mono-data text-sm font-semibold text-slate-900">{formatCurrency(p.premium)}</td>
+                <td className="px-4 py-3">{p.decision ? <Badge variant="decision">{p.decision}</Badge> : <span className="text-xs text-slate-400">—</span>}</td>
+                <td className="px-4 py-3 text-right">
+                  <Link to={`/checking/${p.id}`} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800" data-testid={`open-workbench-${p.id}`}>
+                    Open <ArrowLeft className="w-3 h-3 rotate-180" />
+                  </Link>
+                </td>
+              </tr>
+            ))}
+            {policies.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-400">No policies.</td></tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
