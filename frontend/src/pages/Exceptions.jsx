@@ -28,20 +28,24 @@ export default function Exceptions() {
       </div>
 
       <div className="flex items-center gap-2 mb-4">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            onClick={() => setFilter(t)}
-            data-testid={`filter-tab-${t}`}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md border ${
-              filter === t
-                ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            {t === "all" ? "All" : t}
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const count = t === "all" ? items.length : items.filter((i) => i.severity === t).length;
+          return (
+            <button
+              key={t}
+              onClick={() => setFilter(t)}
+              data-testid={`filter-tab-${t}`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md border ${
+                filter === t
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {t === "all" ? "All" : t}
+              <span className={`ml-2 font-mono-data ${filter === t ? "opacity-70" : "text-slate-400"}`}>{count}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">

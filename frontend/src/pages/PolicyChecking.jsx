@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import {
@@ -12,6 +13,7 @@ import {
   ArrowLeft,
   X,
   Loader2,
+  ChevronRight,
 } from "lucide-react";
 
 const AGENT_ICONS = {
@@ -22,6 +24,7 @@ const AGENT_ICONS = {
   "Validation Agent": "✅",
   "Compliance Agent": "🛡",
   "Exception Agent": "⚠️",
+  "Resolution Agent": "🔧",
   "Audit Agent": "📚",
 };
 
@@ -105,7 +108,15 @@ export default function PolicyChecking() {
 
   const applyAction = async (action) => {
     if (!selectedDisc) return;
+    const labels = {
+      accept_policy: "Policy value accepted",
+      accept_source: "Source value accepted — correction requested",
+      approve: "Exception approved",
+      escalate: "Discrepancy escalated to underwriter",
+      request_correction: "Correction request sent to carrier",
+    };
     await api.exceptionAction(id, selectedDisc.id, action);
+    toast.success(labels[action] || "Action recorded");
     const fresh = await api.policy(id);
     setData(fresh);
     setSelectedDisc(null);
@@ -113,7 +124,15 @@ export default function PolicyChecking() {
 
   const releasePolicy = async () => {
     await api.decision(id, "release");
-    nav("/policies");
+    toast.success("Policy released", { description: `${policy.policy_number} delivered to ${policy.broker}.` });
+    nav("/release");
+  };
+
+  const escalate = async () => {
+    await api.decision(id, "escalate");
+    toast.warning("Policy escalated", { description: "Routed to senior underwriter for review." });
+    const fresh = await api.policy(id);
+    setData(fresh);
   };
 
   return (
@@ -179,17 +198,27 @@ export default function PolicyChecking() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button className="px-3 py-1.5 text-xs bg-white border border-current rounded-md font-semibold hover:bg-white/70" data-testid="escalate-btn">
-            Escalate
-          </button>
-          <button
-            onClick={releasePolicy}
-            disabled={policy.decision === "Block Release"}
-            className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800 disabled:opacity-50"
-            data-testid="release-policy-btn"
-          >
-            Release policy
-          </button>
+          {policy.decision === "Block Release" && (
+            <span className="text-[11px] text-red-700 font-semibold mr-2">Critical issues must be resolved before release</span>
+          )}
+          {policy.decision !== "Block Release" && (
+            <button
+              onClick={escalate}
+              className="px-3 py-1.5 text-xs bg-white border border-current rounded-md font-semibold hover:bg-white/70"
+              data-testid="escalate-btn"
+            >
+              Escalate
+            </button>
+          )}
+          {(policy.decision === "Auto Clear" || policy.decision === "Review Required") && (
+            <button
+              onClick={releasePolicy}
+              className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800"
+              data-testid="release-policy-btn"
+            >
+              {policy.decision === "Auto Clear" ? "Release policy" : "Approve & release"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -252,18 +281,25 @@ export default function PolicyChecking() {
                 className={`px-4 py-3 text-sm font-semibold border-b-2 ${tab === "agents" ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"}`}
                 data-testid="tab-agents"
               >
-                Agent Execution <span className="ml-1 text-xs font-mono-data text-slate-500">({revealedAgents}/{agent_log.length})</span>
+                Agent Execution{" "}
+                <span className="ml-1 text-xs font-mono-data text-slate-500">
+                  {running ? `(${revealedAgents}/${agent_log.length})` : `(${agent_log.length})`}
+                </span>
               </button>
             </div>
           </div>
 
           {tab === "discrepancies" && (
-            <div className="p-5 space-y-3" data-testid="discrepancies-list">
+            <div className="p-5">
+              <div className="text-[11px] text-slate-500 mb-3 italic">
+                Click any discrepancy below to see AI-generated analysis, regulatory risk, and 5 reviewer actions.
+              </div>
+              <div className="space-y-3" data-testid="discrepancies-list">
               {discrepancies.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => explainDiscrepancy(d)}
-                  className={`w-full text-left border rounded-md p-3 hover:border-slate-400 transition-all ${
+                  className={`w-full text-left border rounded-md p-3 hover:border-slate-900 hover:shadow-sm transition-all group ${
                     d.status === "Resolved" ? "border-emerald-200 bg-emerald-50/30" : "border-slate-200 bg-white"
                   }`}
                   data-testid={`disc-${d.id}`}
@@ -273,7 +309,10 @@ export default function PolicyChecking() {
                       <div className="text-sm font-semibold text-slate-900">{d.field}</div>
                       <div className="text-xs text-slate-500 font-mono-data mt-0.5">{d.domain} • {d.id}</div>
                     </div>
-                    <Badge variant="severity">{d.severity}</Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="severity">{d.severity}</Badge>
+                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-900 transition-colors" />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 mt-2">
@@ -291,14 +330,12 @@ export default function PolicyChecking() {
                     </div>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-2 italic">{d.note}</div>
-                  <div className="flex items-center gap-1 mt-2 text-[11px] text-slate-600 font-medium">
-                    <Sparkles className="w-3 h-3" /> Click to ask AI to explain
-                  </div>
                 </button>
               ))}
               {discrepancies.length === 0 && (
                 <div className="text-sm text-slate-400 text-center py-8">No discrepancies detected.</div>
               )}
+              </div>
             </div>
           )}
 
@@ -417,9 +454,11 @@ function FormattedMarkdown({ text }) {
 
 function PickPolicy() {
   const [policies, setPolicies] = useState([]);
+  const [fallback, setFallback] = useState(false);
   useEffect(() => {
     api.policies({ stage: "Policy Checking" }).then((data) => {
       if (data.length === 0) {
+        setFallback(true);
         api.policies().then(setPolicies);
       } else {
         setPolicies(data);
@@ -432,7 +471,10 @@ function PickPolicy() {
         <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-2">Workbench</div>
         <h1 className="font-heading text-4xl font-bold tracking-tight text-slate-900">Policy Checking Workbench</h1>
         <p className="text-sm text-slate-500 mt-2 max-w-2xl">
-          AI agents validate issued policies against source-of-truth documents. Select a policy below to open the workbench.
+          AI agents validate issued policies against source-of-truth documents.{" "}
+          {fallback
+            ? "No policies are currently in the Policy Checking stage — showing all policies so you can run a check on any."
+            : "Select a policy below to open the workbench."}
         </p>
       </div>
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">

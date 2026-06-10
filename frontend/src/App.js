@@ -1,5 +1,6 @@
 import "@/index.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "sonner";
 import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
 import Pipeline from "@/pages/Pipeline";
@@ -21,6 +22,7 @@ import Integrations from "@/pages/Integrations";
 function App() {
   return (
     <BrowserRouter>
+      <Toaster position="top-right" richColors closeButton />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />

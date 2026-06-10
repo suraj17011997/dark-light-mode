@@ -45,7 +45,7 @@ export function Badge({ children, variant = "neutral", className = "", testid })
 
 export function KpiTile({ label, value, sub, trend, testid }) {
   return (
-    <div className="border border-slate-200 bg-white p-5 rounded-md" data-testid={testid}>
+    <div className="border border-slate-200 bg-white p-5 rounded-md hover:border-slate-400 hover:shadow-sm transition-all" data-testid={testid}>
       <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
         {label}
       </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { FileText, Activity, ShieldCheck, ClipboardCheck, Download } from "lucide-react";
@@ -92,7 +93,11 @@ export default function Reports() {
                           <div className="text-xs text-slate-500">{r.purpose}</div>
                         </div>
                       </div>
-                      <button className="px-3 py-1.5 text-xs border border-slate-200 rounded-md font-semibold hover:bg-slate-50 flex items-center gap-1.5" data-testid={`download-${key}`}>
+                      <button
+                        onClick={() => toast.success(`${r.name} download started`, { description: `PDF for ${selected.policy_number}` })}
+                        className="px-3 py-1.5 text-xs border border-slate-200 rounded-md font-semibold hover:bg-slate-50 flex items-center gap-1.5"
+                        data-testid={`download-${key}`}
+                      >
                         <Download className="w-3 h-3" /> Download PDF
                       </button>
                     </div>

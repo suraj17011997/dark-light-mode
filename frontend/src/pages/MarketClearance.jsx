@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { CheckCircle2, XCircle, Building2, ChevronRight, Target } from "lucide-react";
@@ -26,6 +28,7 @@ function matchScore(carrier, policy) {
 export default function MarketClearance() {
   const [submissions, setSubmissions] = useState([]);
   const [selected, setSelected] = useState(null);
+  const nav = useNavigate();
 
   useEffect(() => {
     // Show submissions in Market Clearance stage primarily, but also Submission for triage
@@ -33,11 +36,21 @@ export default function MarketClearance() {
       api.policies({ stage: "Market Clearance" }),
       api.policies({ stage: "Submission" }),
     ]).then(([mc, sub]) => {
-      const merged = [...mc, ...sub];
+      const merged = [
+        ...mc.map((p) => ({ ...p, _origin: "Market Clearance" })),
+        ...sub.map((p) => ({ ...p, _origin: "Submission (triage)" })),
+      ];
       setSubmissions(merged);
       if (merged.length > 0) setSelected(merged[0]);
     });
   }, []);
+
+  const proceedToQuote = () => {
+    toast.success(`${selected.insured_name} sent to Quoting`, {
+      description: `${CARRIER_APPETITE.filter((c) => matchScore(c, selected) >= 70).length} carriers cleared. Routing for quote requests.`,
+    });
+    setTimeout(() => nav("/quoting"), 600);
+  };
 
   return (
     <div className="p-8" data-testid="market-clearance-page">
@@ -71,7 +84,7 @@ export default function MarketClearance() {
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-mono-data text-[10px] text-slate-500">{s.policy_number}</span>
-                  <Badge variant="stage">{s.stage}</Badge>
+                  <Badge variant="stage">{s._origin || s.stage}</Badge>
                 </div>
                 <div className="text-sm font-semibold text-slate-900">{s.insured_name}</div>
                 <div className="flex items-center justify-between mt-1 text-xs">
@@ -98,7 +111,7 @@ export default function MarketClearance() {
                       {selected.industry} • {selected.lob} • Est. premium {formatCurrency(selected.premium)}
                     </div>
                   </div>
-                  <button className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold" data-testid="proceed-to-quote-btn">
+                  <button onClick={proceedToQuote} className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800" data-testid="proceed-to-quote-btn">
                     Proceed to Quote →
                   </button>
                 </div>

@@ -1,5 +1,6 @@
 import React from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   LayoutDashboard,
   GitBranch,
@@ -79,6 +80,13 @@ const Crumbs = () => {
 };
 
 export default function Layout() {
+  const nav = useNavigate();
+  const handleSearch = (e) => {
+    if (e.key === "Enter" && e.target.value.trim()) {
+      nav(`/policies?q=${encodeURIComponent(e.target.value.trim())}`);
+      e.target.value = "";
+    }
+  };
   return (
     <div className="min-h-screen flex bg-slate-50">
       {/* Sidebar */}
@@ -150,11 +158,16 @@ export default function Layout() {
               <input
                 placeholder="Search policies, insureds, exceptions..."
                 className="bg-transparent outline-none flex-1 text-slate-700 placeholder:text-slate-400"
+                onKeyDown={handleSearch}
                 data-testid="global-search"
               />
-              <kbd className="text-[10px] bg-white border border-slate-200 px-1.5 rounded">⌘K</kbd>
+              <kbd className="text-[10px] bg-white border border-slate-200 px-1.5 rounded">⏎</kbd>
             </div>
-            <button className="p-2 hover:bg-slate-100 rounded-md relative" data-testid="notifications-btn">
+            <button
+              onClick={() => toast.info("3 new exceptions, 2 escalations awaiting review", { description: "Notification center coming soon" })}
+              className="p-2 hover:bg-slate-100 rounded-md relative"
+              data-testid="notifications-btn"
+            >
               <Bell className="w-4 h-4 text-slate-600" />
               <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
             </button>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { ArrowRight, Building2, Calendar, FileText, User } from "lucide-react";
@@ -18,6 +19,7 @@ const STAGES = [
 export default function PolicyDetail() {
   const { id } = useParams();
   const [data, setData] = useState(null);
+  const nav = useNavigate();
 
   useEffect(() => {
     api.policy(id).then(setData);
@@ -58,29 +60,35 @@ export default function PolicyDetail() {
         <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-4">
           Lifecycle progression
         </div>
-        <div className="flex items-center">
+        <div className="flex items-start">
           {STAGES.map((stage, idx) => (
             <React.Fragment key={stage}>
-              <div className="flex flex-col items-center min-w-[80px]">
+              <button
+                onClick={() => nav(`/policies?stage=${encodeURIComponent(stage)}`)}
+                className="flex flex-col items-center min-w-[90px] group"
+                data-testid={`timeline-stage-${idx}`}
+              >
                 <div
-                  className={`w-7 h-7 rounded-full grid place-items-center text-[10px] font-bold border-2 ${
-                    idx <= currentStageIdx
+                  className={`w-8 h-8 rounded-full grid place-items-center text-[11px] font-bold border-2 transition-all ${
+                    idx < currentStageIdx
                       ? "bg-slate-900 border-slate-900 text-white"
-                      : "bg-white border-slate-300 text-slate-400"
+                      : idx === currentStageIdx
+                      ? "bg-emerald-500 border-emerald-500 text-white ring-4 ring-emerald-100"
+                      : "bg-white border-slate-300 text-slate-400 group-hover:border-slate-500"
                   }`}
                 >
-                  {idx + 1}
+                  {idx < currentStageIdx ? "✓" : idx + 1}
                 </div>
                 <div
-                  className={`text-[10px] text-center mt-2 font-medium ${
-                    idx <= currentStageIdx ? "text-slate-900" : "text-slate-400"
+                  className={`text-[11px] text-center mt-2 font-semibold leading-tight px-1 ${
+                    idx === currentStageIdx ? "text-emerald-700" : idx < currentStageIdx ? "text-slate-700" : "text-slate-400"
                   }`}
                 >
                   {stage}
                 </div>
-              </div>
+              </button>
               {idx < STAGES.length - 1 && (
-                <div className={`flex-1 h-0.5 mx-1 ${idx < currentStageIdx ? "bg-slate-900" : "bg-slate-200"}`} />
+                <div className={`flex-1 h-0.5 mt-4 mx-1 ${idx < currentStageIdx ? "bg-slate-900" : "bg-slate-200"}`} />
               )}
             </React.Fragment>
           ))}
@@ -110,13 +118,18 @@ export default function PolicyDetail() {
             </div>
             <div className="space-y-2" data-testid="top-discrepancies">
               {discrepancies.slice(0, 4).map((d) => (
-                <div key={d.id} className="flex items-center justify-between border border-slate-200 rounded-md p-3">
+                <button
+                  key={d.id}
+                  onClick={() => nav(`/checking/${policy.id}`)}
+                  className="w-full text-left flex items-center justify-between border border-slate-200 rounded-md p-3 hover:border-slate-900 hover:bg-slate-50 transition-all"
+                  data-testid={`top-disc-${d.id}`}
+                >
                   <div>
                     <div className="text-sm font-semibold text-slate-900">{d.field}</div>
                     <div className="text-xs text-slate-500">{d.domain} • {d.note}</div>
                   </div>
                   <Badge variant="severity">{d.severity}</Badge>
-                </div>
+                </button>
               ))}
               {discrepancies.length === 0 && (
                 <div className="text-sm text-slate-400 italic">No discrepancies yet.</div>
@@ -140,10 +153,15 @@ export default function PolicyDetail() {
             </div>
             <div className="space-y-2">
               {["ACORD 125 Application", "Loss Runs", "Underwriter Memo", "Binder", "Declarations Page"].map((d, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-slate-700 hover:text-slate-900 cursor-pointer">
+                <button
+                  key={i}
+                  onClick={() => toast.info(`Opening ${d}`, { description: `Document viewer for ${policy.policy_number}` })}
+                  className="w-full flex items-center gap-2 text-sm text-slate-700 hover:text-slate-900 hover:bg-slate-50 -mx-2 px-2 py-1 rounded transition-colors text-left"
+                  data-testid={`doc-${i}`}
+                >
                   <FileText className="w-3.5 h-3.5 text-slate-400" />
                   <span>{d}</span>
-                </div>
+                </button>
               ))}
             </div>
           </div>

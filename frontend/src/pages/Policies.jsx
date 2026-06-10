@@ -1,14 +1,24 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Filter, ArrowUpDown } from "lucide-react";
 
 export default function Policies() {
   const [policies, setPolicies] = useState([]);
   const [stages, setStages] = useState([]);
   const [lobs, setLobs] = useState([]);
-  const [filters, setFilters] = useState({ stage: "", lob: "", q: "" });
+  const [params, setParams] = useSearchParams();
+  const filters = {
+    stage: params.get("stage") || "",
+    lob: params.get("lob") || "",
+    q: params.get("q") || "",
+  };
+  const setFilter = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const nav = useNavigate();
 
   useEffect(() => {
@@ -19,12 +29,12 @@ export default function Policies() {
   }, []);
 
   useEffect(() => {
-    const params = {};
-    if (filters.stage) params.stage = filters.stage;
-    if (filters.lob) params.lob = filters.lob;
-    if (filters.q) params.q = filters.q;
-    api.policies(params).then(setPolicies);
-  }, [filters]);
+    const apiParams = {};
+    if (filters.stage) apiParams.stage = filters.stage;
+    if (filters.lob) apiParams.lob = filters.lob;
+    if (filters.q) apiParams.q = filters.q;
+    api.policies(apiParams).then(setPolicies);
+  }, [filters.stage, filters.lob, filters.q]);
 
   return (
     <div className="p-8" data-testid="policies-page">
@@ -44,13 +54,13 @@ export default function Policies() {
         <input
           placeholder="Search insured or policy #"
           value={filters.q}
-          onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+          onChange={(e) => setFilter("q", e.target.value)}
           className="px-3 py-1.5 text-sm border border-slate-200 rounded-md outline-none focus:border-slate-400 w-72"
           data-testid="filter-search"
         />
         <select
           value={filters.stage}
-          onChange={(e) => setFilters({ ...filters, stage: e.target.value })}
+          onChange={(e) => setFilter("stage", e.target.value)}
           className="px-3 py-1.5 text-sm border border-slate-200 rounded-md outline-none bg-white"
           data-testid="filter-stage"
         >
@@ -59,7 +69,7 @@ export default function Policies() {
         </select>
         <select
           value={filters.lob}
-          onChange={(e) => setFilters({ ...filters, lob: e.target.value })}
+          onChange={(e) => setFilter("lob", e.target.value)}
           className="px-3 py-1.5 text-sm border border-slate-200 rounded-md outline-none bg-white"
           data-testid="filter-lob"
         >
@@ -68,7 +78,7 @@ export default function Policies() {
         </select>
         {(filters.q || filters.stage || filters.lob) && (
           <button
-            onClick={() => setFilters({ stage: "", lob: "", q: "" })}
+            onClick={() => setParams({}, { replace: true })}
             className="text-xs text-slate-600 hover:text-slate-900 underline"
             data-testid="filter-clear"
           >

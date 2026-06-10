@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { ShieldCheck, FileSignature, ArrowRight } from "lucide-react";
@@ -74,7 +75,11 @@ export default function Binding() {
                 <td className="px-4 py-3"><Badge variant="stage">{p.stage}</Badge></td>
                 <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-end gap-2">
-                    <button className="text-xs text-slate-600 hover:text-slate-900 font-semibold" data-testid={`binder-${p.id}`}>
+                    <button
+                      onClick={() => toast.info(`Opening binder ${p.binder_id || p.policy_number}`, { description: `${p.carrier} • ${p.insured_name}` })}
+                      className="text-xs text-slate-600 hover:text-slate-900 font-semibold"
+                      data-testid={`binder-${p.id}`}
+                    >
                       <FileSignature className="w-3 h-3 inline" /> Binder
                     </button>
                     <Link to={`/checking/${p.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-900 hover:underline" data-testid={`send-checking-${p.id}`}>

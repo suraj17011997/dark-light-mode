@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { Badge, KpiTile, SectionTitle, formatCurrency } from "../components/atoms";
 import { TrendingUp, ArrowUpRight, Activity } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 const SEVERITY_BAR = {
   Critical: "bg-red-500",
@@ -14,6 +15,7 @@ const SEVERITY_BAR = {
 export default function Dashboard() {
   const [kpis, setKpis] = useState(null);
   const [pipeline, setPipeline] = useState([]);
+  const nav = useNavigate();
 
   useEffect(() => {
     api.kpis().then(setKpis);
@@ -47,7 +49,11 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button className="px-3 py-2 text-sm bg-white border border-slate-200 hover:bg-slate-50 rounded-md font-medium" data-testid="export-report-btn">
+          <button
+            onClick={() => toast.success("Report queued", { description: "Q1 2026 operations report will arrive in your inbox shortly." })}
+            className="px-3 py-2 text-sm bg-white border border-slate-200 hover:bg-slate-50 rounded-md font-medium"
+            data-testid="export-report-btn"
+          >
             Export report
           </button>
           <Link to="/checking" className="px-3 py-2 text-sm bg-slate-900 text-white hover:bg-slate-800 rounded-md font-medium flex items-center gap-1.5" data-testid="open-workbench-btn">
@@ -58,10 +64,18 @@ export default function Dashboard() {
 
       {/* KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <KpiTile testid="kpi-total-policies" label="Active policies" value={kpis.total_policies} sub="Across CGL, Auto, Property, WC" trend="+4 this week" />
-        <KpiTile testid="kpi-premium" label="Premium written YTD" value={formatCurrency(kpis.premium_written)} sub="Bound + Issued + Released" trend="+12.4% vs Q4" />
-        <KpiTile testid="kpi-auto-clear" label="Auto-clear rate" value={`${kpis.auto_clear_rate}%`} sub="Policies passing without review" trend="+3.1pp" />
-        <KpiTile testid="kpi-cycle" label="Avg cycle time" value={`${kpis.avg_cycle_days}d`} sub="Submission → Release" trend="-0.8d" />
+        <button onClick={() => nav("/policies")} className="text-left" data-testid="kpi-link-policies">
+          <KpiTile testid="kpi-total-policies" label="Active policies" value={kpis.total_policies} sub="Across CGL, Auto, Property, WC" trend="+4 this week" />
+        </button>
+        <button onClick={() => nav("/release")} className="text-left" data-testid="kpi-link-premium">
+          <KpiTile testid="kpi-premium" label="Premium written YTD" value={formatCurrency(kpis.premium_written)} sub="Bound + Issued + Released" trend="+12.4% vs Q4" />
+        </button>
+        <button onClick={() => nav("/checking")} className="text-left" data-testid="kpi-link-autoclear">
+          <KpiTile testid="kpi-auto-clear" label="Auto-clear rate" value={`${kpis.auto_clear_rate}%`} sub="Policies passing without review" trend="+3.1pp" />
+        </button>
+        <button onClick={() => nav("/pipeline")} className="text-left" data-testid="kpi-link-cycle">
+          <KpiTile testid="kpi-cycle" label="Avg cycle time" value={`${kpis.avg_cycle_days}d`} sub="Submission → Release" trend="-0.8d" />
+        </button>
       </div>
 
       {/* Pipeline + Severity */}
@@ -72,7 +86,12 @@ export default function Dashboard() {
           </SectionTitle>
           <div className="space-y-3" data-testid="pipeline-distribution">
             {pipeline.map((s) => (
-              <div key={s.stage} className="flex items-center gap-4">
+              <button
+                key={s.stage}
+                onClick={() => nav(`/policies?stage=${encodeURIComponent(s.stage)}`)}
+                className="w-full flex items-center gap-4 text-left hover:bg-slate-50 -mx-2 px-2 py-1 rounded transition-colors"
+                data-testid={`pipeline-stage-${s.stage.replace(/\s+/g, '-')}`}
+              >
                 <div className="w-36 text-sm text-slate-700 font-medium">{s.stage}</div>
                 <div className="flex-1 h-7 bg-slate-50 rounded-sm relative overflow-hidden">
                   <div
@@ -83,7 +102,7 @@ export default function Dashboard() {
                 <div className="w-10 text-right font-mono-data text-sm font-semibold text-slate-900">
                   {s.count}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </div>

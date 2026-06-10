@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { Calculator, FileSpreadsheet, CheckCircle2, Sparkles } from "lucide-react";
@@ -33,17 +35,30 @@ function buildQuotes(policy) {
 export default function Quoting() {
   const [policies, setPolicies] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [selectedQuote, setSelectedQuote] = useState(0);
+  const nav = useNavigate();
 
   useEffect(() => {
     Promise.all([
       api.policies({ stage: "Quoting" }),
       api.policies({ stage: "Proposal" }),
     ]).then(([q, p]) => {
-      const merged = [...q, ...p];
+      const merged = [
+        ...q.map((x) => ({ ...x, _origin: "Quoting" })),
+        ...p.map((x) => ({ ...x, _origin: "Proposal (active)" })),
+      ];
       setPolicies(merged);
       if (merged.length > 0) setSelected(merged[0]);
     });
   }, []);
+
+  const bindSelected = () => {
+    const q = quotes[selectedQuote];
+    toast.success(`Quote selected: ${q.carrier} at ${formatCurrency(q.premium)}`, {
+      description: "Risk routed to Binding console.",
+    });
+    setTimeout(() => nav("/binding"), 600);
+  };
 
   const quotes = buildQuotes(selected);
 
@@ -79,7 +94,7 @@ export default function Quoting() {
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-mono-data text-[10px] text-slate-500">{p.policy_number}</span>
-                  <Badge variant="stage">{p.stage}</Badge>
+                  <Badge variant="stage">{p._origin || p.stage}</Badge>
                 </div>
                 <div className="text-sm font-semibold text-slate-900">{p.insured_name}</div>
                 <div className="text-xs text-slate-500 mt-0.5">{p.lob} • {p.industry}</div>
@@ -104,7 +119,7 @@ export default function Quoting() {
                       {selected.lob} • {selected.industry} • Effective {selected.effective_date}
                     </div>
                   </div>
-                  <button className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold flex items-center gap-1.5" data-testid="bind-selected-btn">
+                  <button onClick={bindSelected} className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold flex items-center gap-1.5 hover:bg-slate-800" data-testid="bind-selected-btn">
                     Bind selected quote →
                   </button>
                 </div>
@@ -122,12 +137,17 @@ export default function Quoting() {
                   <div
                     key={q.carrier}
                     className={`bg-white border rounded-md p-5 relative ${
-                      q.recommended ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200"
+                      idx === selectedQuote ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200"
                     }`}
                     data-testid={`quote-card-${idx}`}
                   >
-                    {q.recommended && (
+                    {idx === selectedQuote && (
                       <div className="absolute -top-2.5 left-5 px-2 py-0.5 bg-slate-900 text-white text-[10px] uppercase tracking-widest font-semibold rounded">
+                        {q.recommended ? "Best Match · Selected" : "Selected"}
+                      </div>
+                    )}
+                    {idx !== selectedQuote && q.recommended && (
+                      <div className="absolute -top-2.5 left-5 px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase tracking-widest font-semibold rounded">
                         Best Match
                       </div>
                     )}
@@ -171,11 +191,19 @@ export default function Quoting() {
                     </div>
 
                     <div className="mt-4 flex gap-2">
-                      <button className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-md font-semibold hover:bg-slate-50" data-testid={`view-worksheet-${idx}`}>
+                      <button
+                        onClick={() => toast.info(`Opening ${q.carrier} rating worksheet`, { description: "Premium components, exposures, modifiers" })}
+                        className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-md font-semibold hover:bg-slate-50"
+                        data-testid={`view-worksheet-${idx}`}
+                      >
                         <FileSpreadsheet className="w-3 h-3 inline mr-1" /> Rating worksheet
                       </button>
-                      <button className={`flex-1 px-3 py-1.5 text-xs rounded-md font-semibold ${q.recommended ? "bg-slate-900 text-white hover:bg-slate-800" : "border border-slate-200 hover:bg-slate-50"}`} data-testid={`select-quote-${idx}`}>
-                        <CheckCircle2 className="w-3 h-3 inline mr-1" /> Select
+                      <button
+                        onClick={() => { setSelectedQuote(idx); toast.success(`${q.carrier} quote selected`); }}
+                        className={`flex-1 px-3 py-1.5 text-xs rounded-md font-semibold ${idx === selectedQuote ? "bg-slate-900 text-white hover:bg-slate-800" : "border border-slate-200 hover:bg-slate-50"}`}
+                        data-testid={`select-quote-${idx}`}
+                      >
+                        <CheckCircle2 className="w-3 h-3 inline mr-1" /> {idx === selectedQuote ? "Selected" : "Select"}
                       </button>
                     </div>
                   </div>

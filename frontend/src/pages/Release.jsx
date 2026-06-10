@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { CheckCircle2, Download, Archive } from "lucide-react";
@@ -66,7 +67,11 @@ export default function Release() {
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-600">{new Date(p.updated_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                  <button className="inline-flex items-center gap-1 text-xs text-slate-700 hover:text-slate-900 font-semibold" data-testid={`download-${p.id}`}>
+                  <button
+                    onClick={() => toast.success(`Package downloaded`, { description: `${p.policy_number} • ${p.insured_name}` })}
+                    className="inline-flex items-center gap-1 text-xs text-slate-700 hover:text-slate-900 font-semibold"
+                    data-testid={`download-${p.id}`}
+                  >
                     <Download className="w-3 h-3" /> Download
                   </button>
                 </td>

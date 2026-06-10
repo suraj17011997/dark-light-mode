@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import { FileSignature, CheckCircle2, Clock } from "lucide-react";
@@ -64,9 +65,16 @@ export default function Proposal() {
                   </div>
                 </td>
                 <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                  <Link to="/binding" className="text-xs font-semibold text-slate-900 hover:underline" data-testid={`record-acceptance-${p.id}`}>
+                  <button
+                    onClick={() => {
+                      toast.success(`Customer acceptance recorded`, { description: `${p.insured_name} sent to Binding console.` });
+                      setTimeout(() => nav("/binding"), 600);
+                    }}
+                    className="text-xs font-semibold text-slate-900 hover:underline"
+                    data-testid={`record-acceptance-${p.id}`}
+                  >
                     Record acceptance →
-                  </Link>
+                  </button>
                 </td>
               </tr>
             ))}

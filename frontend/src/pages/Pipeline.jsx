@@ -20,7 +20,7 @@ export default function Pipeline() {
           Lifecycle Pipeline
         </h1>
         <p className="text-sm text-slate-500 mt-2 max-w-2xl">
-          Drag-free Kanban view of all policies moving through the eight stages of the underwriting lifecycle.
+          Every policy in the book grouped by lifecycle stage. Click any card to open the policy detail.
         </p>
       </div>
 
