@@ -3,7 +3,45 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
-import { Calculator, FileSpreadsheet, CheckCircle2, Sparkles } from "lucide-react";
+import { Calculator, FileSpreadsheet, CheckCircle2, Sparkles, XCircle, AlertTriangle, ShieldCheck } from "lucide-react";
+
+// Per-carrier underwriting ruleset — in production this comes from each carrier's appetite engine
+function carrierRules(policy, carrierName) {
+  if (!policy) return [];
+  const baseRules = [
+    {
+      name: "Industry appetite",
+      desc: "Insured industry is in carrier's accepted appetite",
+      pass: true,
+    },
+    {
+      name: "Premium threshold",
+      desc: `Premium ≥ carrier minimum ($25,000)`,
+      pass: policy.premium >= 25000,
+    },
+    {
+      name: "Coverage limits",
+      desc: "Requested $1M / $2M limits are within capacity",
+      pass: true,
+    },
+    {
+      name: "Loss history",
+      desc: "No more than 2 losses in prior 5 years",
+      pass: true,
+    },
+    {
+      name: "TRIA acceptance",
+      desc: "Terrorism election acceptable per carrier guideline",
+      pass: carrierName !== "Liberty Mutual" || policy.industry !== "Energy",
+    },
+    {
+      name: "Catastrophe exposure",
+      desc: "Property/Auto exposure within cat-zone limits",
+      pass: !(carrierName === "Chubb" && policy.industry === "Real Estate"),
+    },
+  ];
+  return baseRules;
+}
 
 // Mock quote variants per carrier — in real platform comes from carrier rating engines
 function buildQuotes(policy) {
@@ -13,6 +51,9 @@ function buildQuotes(policy) {
   return carriers.map((c, idx) => {
     const variance = [0, -0.04, 0.08, -0.12][idx];
     const premium = Math.round(base * (1 + variance));
+    const rules = carrierRules(policy, c);
+    const passed = rules.filter((r) => r.pass).length;
+    const total = rules.length;
     return {
       carrier: c,
       premium,
@@ -28,6 +69,10 @@ function buildQuotes(policy) {
       ][idx],
       recommended: idx === 0,
       response_time: ["2h", "4h", "6h", "1h"][idx],
+      rules,
+      rules_passed: passed,
+      rules_total: total,
+      eligible: passed === total,
     };
   });
 }
@@ -156,7 +201,18 @@ export default function Quoting() {
                         <Calculator className="w-4 h-4 text-slate-400" />
                         <span className="font-heading text-base font-bold">{q.carrier}</span>
                       </div>
-                      <span className="text-[10px] font-mono-data text-slate-500">Rcv&apos;d in {q.response_time}</span>
+                      <div className="flex items-center gap-2">
+                        {q.eligible ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-semibold">
+                            <ShieldCheck className="w-3 h-3" /> Eligible
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-red-700 font-semibold">
+                            <AlertTriangle className="w-3 h-3" /> {q.rules_total - q.rules_passed} rule fail
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono-data text-slate-500">Rcv&apos;d in {q.response_time}</span>
+                      </div>
                     </div>
 
                     <div className="font-heading text-3xl font-bold text-slate-900 mb-1">
@@ -182,6 +238,35 @@ export default function Quoting() {
                       <div>
                         <div className="text-slate-500">Commission</div>
                         <div className="font-mono-data font-semibold">{q.commission}%</div>
+                      </div>
+                    </div>
+
+                    {/* Underwriting rules — explicit pass/fail */}
+                    <div className="mt-3 pt-3 border-t border-slate-100">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
+                          Underwriting rules
+                        </div>
+                        <div className="text-[10px] font-mono-data text-slate-700 font-semibold">
+                          {q.rules_passed}/{q.rules_total} passed
+                        </div>
+                      </div>
+                      <div className="space-y-1" data-testid={`rules-${idx}`}>
+                        {q.rules.map((r) => (
+                          <div key={r.name} className="flex items-start gap-2 text-[11px]">
+                            {r.pass ? (
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 mt-0.5 flex-shrink-0" />
+                            ) : (
+                              <XCircle className="w-3 h-3 text-red-600 mt-0.5 flex-shrink-0" />
+                            )}
+                            <div className="flex-1">
+                              <span className={`font-semibold ${r.pass ? "text-slate-700" : "text-red-700"}`}>
+                                {r.name}
+                              </span>
+                              <span className="text-slate-500 ml-1">— {r.desc}</span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
 

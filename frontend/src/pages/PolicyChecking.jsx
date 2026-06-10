@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
+import ReactMarkdown from "react-markdown";
 import { api } from "../lib/api";
 import { Badge, formatCurrency } from "../components/atoms";
 import {
@@ -14,18 +15,81 @@ import {
   X,
   Loader2,
   ChevronRight,
+  Download,
+  Layers,
+  Search,
+  Scale,
+  ListChecks,
+  ShieldCheck,
+  AlertOctagon,
+  Wrench,
+  Database,
 } from "lucide-react";
 
-const AGENT_ICONS = {
-  "Retrieval Agent": "📥",
-  "Classification Agent": "🗂",
-  "Extraction Agent": "🔎",
-  "Source-of-Truth Agent": "⚖️",
-  "Validation Agent": "✅",
-  "Compliance Agent": "🛡",
-  "Exception Agent": "⚠️",
-  "Resolution Agent": "🔧",
-  "Audit Agent": "📚",
+const AGENTS = {
+  "Retrieval Agent": {
+    icon: Download,
+    role: "Fetches policy artifact package",
+    inputs: ["Issued policy PDF", "Source documents"],
+    outputs: (n) => [`${n} documents retrieved`],
+    color: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  "Classification Agent": {
+    icon: Layers,
+    role: "Classifies document type per artifact",
+    inputs: ["4 raw documents"],
+    outputs: () => ["Binder", "ACORD 125", "Rating Worksheet", "Declarations"],
+    color: "bg-violet-50 text-violet-700 border-violet-200",
+  },
+  "Extraction Agent": {
+    icon: Search,
+    role: "Extracts structured fields from documents",
+    inputs: ["Classified documents"],
+    outputs: () => ["142 fields extracted", "11 domains"],
+    color: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  "Source-of-Truth Agent": {
+    icon: Scale,
+    role: "Determines authoritative source per field",
+    inputs: ["Extracted fields", "LOB ruleset"],
+    outputs: () => ["142 source-of-truth assignments"],
+    color: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  },
+  "Validation Agent": {
+    icon: ListChecks,
+    role: "Compares issued values to source of truth",
+    inputs: ["Source-of-truth mappings", "Issued values"],
+    outputs: () => ["87 rules executed", "78 pass · 9 fail"],
+    color: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  "Compliance Agent": {
+    icon: ShieldCheck,
+    role: "Verifies state forms and regulatory mandates",
+    inputs: ["Issued forms list", "State requirements"],
+    outputs: () => ["3 state forms verified", "0 compliance gaps"],
+    color: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  "Exception Agent": {
+    icon: AlertOctagon,
+    role: "Groups & prioritizes discrepancies",
+    inputs: ["Failed validations"],
+    outputs: () => ["9 exceptions ranked"],
+    color: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  "Resolution Agent": {
+    icon: Wrench,
+    role: "Suggests remediation per discrepancy",
+    inputs: ["Exception package"],
+    outputs: () => ["9 remediation paths"],
+    color: "bg-orange-50 text-orange-700 border-orange-200",
+  },
+  "Audit Agent": {
+    icon: Database,
+    role: "Persists immutable audit record",
+    inputs: ["Full agent trace"],
+    outputs: () => ["1 audit record written"],
+    color: "bg-slate-50 text-slate-700 border-slate-200",
+  },
 };
 
 function decisionBg(d) {
@@ -341,27 +405,70 @@ export default function PolicyChecking() {
 
           {tab === "agents" && (
             <div className="p-5" data-testid="agent-timeline">
-              <div className="relative pl-6">
-                <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-slate-200" />
-                {agent_log.slice(0, revealedAgents).map((evt, idx) => (
-                  <div key={evt.id} className="relative mb-4">
-                    <div className={`absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 border-white grid place-items-center ${idx === revealedAgents - 1 && running ? "bg-emerald-500 agent-active" : "bg-slate-900"}`} />
-                    <div className="bg-white border border-slate-200 rounded-md p-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">{AGENT_ICONS[evt.agent] || "🤖"}</span>
-                          <span className="text-sm font-semibold text-slate-900">{evt.agent}</span>
-                        </div>
-                        <span className="text-[10px] font-mono-data text-slate-500">{evt.duration_ms}ms</span>
+              <div className="relative pl-7">
+                <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-slate-200" />
+                {agent_log.slice(0, revealedAgents).map((evt, idx) => {
+                  const meta = AGENTS[evt.agent] || { icon: Bot, role: evt.message, inputs: [], outputs: () => [], color: "bg-slate-50 text-slate-700 border-slate-200" };
+                  const Icon = meta.icon;
+                  const isActive = idx === revealedAgents - 1 && running;
+                  const outputs = meta.outputs(4); // doc count for retrieval
+                  return (
+                    <div key={evt.id} className="relative mb-3">
+                      <div className={`absolute -left-7 top-3 w-6 h-6 rounded-full grid place-items-center border-2 border-white ${isActive ? "bg-emerald-500 agent-active" : "bg-slate-900"}`}>
+                        <Icon className="w-3 h-3 text-white" />
                       </div>
-                      <div className="text-xs text-slate-600 mt-1">{evt.message}</div>
+                      <div className="bg-white border border-slate-200 rounded-md p-3 hover:border-slate-300 transition-colors">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono-data text-slate-400">Step {idx + 1}</span>
+                            <span className="text-sm font-semibold text-slate-900">{evt.agent}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-emerald-700 font-semibold inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" /> Complete
+                            </span>
+                            <span className="text-[10px] font-mono-data text-slate-500">{(evt.duration_ms / 1000).toFixed(1)}s</span>
+                          </div>
+                        </div>
+                        <div className="text-xs text-slate-600 mb-2">{meta.role}</div>
+                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                          <div>
+                            <div className="text-[9px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Input</div>
+                            <div className="flex flex-wrap gap-1">
+                              {meta.inputs.map((i) => (
+                                <span key={i} className="font-mono-data text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">
+                                  {i}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Output</div>
+                            <div className="flex flex-wrap gap-1">
+                              {outputs.map((o) => (
+                                <span key={o} className={`font-mono-data text-[10px] px-1.5 py-0.5 rounded border ${meta.color}`}>
+                                  {o}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
                 {running && revealedAgents < agent_log.length && (
-                  <div className="relative">
-                    <div className="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 border-white bg-slate-300 agent-active" />
-                    <div className="text-xs text-slate-500 italic">Working…</div>
+                  <div className="relative pl-1">
+                    <div className="absolute -left-7 top-2 w-6 h-6 rounded-full bg-slate-300 agent-active" />
+                    <div className="text-xs text-slate-500 italic py-2">Working on next agent…</div>
+                  </div>
+                )}
+                {!running && (
+                  <div className="mt-2 px-3 py-2 bg-slate-900 text-slate-100 rounded-md text-[11px] flex items-center justify-between">
+                    <span className="font-semibold">Pipeline complete</span>
+                    <span className="font-mono-data opacity-80">
+                      Total {(agent_log.reduce((s, e) => s + e.duration_ms, 0) / 1000).toFixed(1)}s
+                    </span>
                   </div>
                 )}
               </div>
@@ -372,54 +479,156 @@ export default function PolicyChecking() {
 
       {/* AI Explanation drawer */}
       {selectedDisc && (
-        <div className="fixed inset-y-0 right-0 w-[480px] bg-white border-l border-slate-200 shadow-2xl z-50 flex flex-col" data-testid="ai-explain-drawer">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Bot className="w-3.5 h-3.5" /> AI Analyst — Claude Sonnet
-              </div>
-              <div className="font-heading text-base font-bold mt-1">{selectedDisc.field}</div>
-            </div>
-            <button onClick={() => setSelectedDisc(null)} className="p-1.5 hover:bg-slate-100 rounded-md" data-testid="close-drawer-btn">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-5">
-            {explaining && (
-              <div className="flex items-center gap-2 text-sm text-slate-500" data-testid="explaining-loader">
-                <Loader2 className="w-4 h-4 animate-spin" /> Analyzing discrepancy and policy context…
-              </div>
-            )}
-            {!explaining && explanation && (
-              <div className="prose prose-sm max-w-none text-slate-700" data-testid="ai-explanation">
-                <FormattedMarkdown text={explanation} />
-              </div>
-            )}
-          </div>
-          <div className="border-t border-slate-200 p-4 bg-slate-50">
-            <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-2">
-              Reviewer actions
-            </div>
-            <div className="grid grid-cols-2 gap-2" data-testid="reviewer-actions">
-              <button onClick={() => applyAction("accept_policy")} className="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-md font-semibold hover:bg-white" data-testid="action-accept-policy">
-                Accept Policy Value
-              </button>
-              <button onClick={() => applyAction("accept_source")} className="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-md font-semibold hover:bg-white" data-testid="action-accept-source">
-                Accept Source Value
-              </button>
-              <button onClick={() => applyAction("approve")} className="px-2.5 py-1.5 text-[11px] bg-emerald-600 text-white rounded-md font-semibold hover:bg-emerald-700" data-testid="action-approve">
-                Approve Exception
-              </button>
-              <button onClick={() => applyAction("escalate")} className="px-2.5 py-1.5 text-[11px] bg-amber-600 text-white rounded-md font-semibold hover:bg-amber-700" data-testid="action-escalate">
-                Escalate
-              </button>
-              <button onClick={() => applyAction("request_correction")} className="col-span-2 px-2.5 py-1.5 text-[11px] bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800" data-testid="action-request-correction">
-                Request Correction
-              </button>
-            </div>
-          </div>
-        </div>
+        <DiscrepancyDrawer
+          policy={policy}
+          disc={selectedDisc}
+          explaining={explaining}
+          explanation={explanation}
+          onClose={() => setSelectedDisc(null)}
+          onAction={applyAction}
+        />
       )}
+    </div>
+  );
+}
+
+const MD_COMPONENTS = {
+  h1: ({ children }) => <h3 className="font-heading text-sm font-bold uppercase tracking-wide text-slate-900 mt-3 mb-1.5">{children}</h3>,
+  h2: ({ children }) => <h3 className="font-heading text-sm font-bold uppercase tracking-wide text-slate-900 mt-4 mb-1.5">{children}</h3>,
+  h3: ({ children }) => <h4 className="font-heading text-[11px] uppercase tracking-widest text-slate-500 font-bold mt-4 mb-1.5">{children}</h4>,
+  p: ({ children }) => <p className="mb-2.5">{children}</p>,
+  strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
+  ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 mb-2.5">{children}</ul>,
+  li: ({ children }) => <li className="text-sm">{children}</li>,
+};
+
+function DiscrepancyDrawer({ policy, disc, explaining, explanation, onClose, onAction }) {
+  const [overrideValue, setOverrideValue] = React.useState(disc.issued_value);
+  return (
+    <div className="fixed inset-y-0 right-0 w-[520px] bg-white border-l border-slate-200 shadow-2xl z-50 flex flex-col" data-testid="ai-explain-drawer">
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
+            <span>{disc.domain}</span>
+            <span className="text-slate-300">·</span>
+            <span className="font-mono-data">{disc.id}</span>
+            <Badge variant="severity">{disc.severity}</Badge>
+          </div>
+          <div className="font-heading text-lg font-bold mt-1 truncate">{disc.field}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{policy.policy_number} · {policy.insured_name}</div>
+        </div>
+        <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-md ml-2 flex-shrink-0" data-testid="close-drawer-btn">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto">
+        {/* Field comparison */}
+        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50">
+          <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-2">
+            Discrepancy detail
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="bg-white border border-slate-200 rounded-md p-2.5">
+              <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Source of Truth</div>
+              <div className="text-sm font-mono-data text-slate-900 font-semibold mt-1">{disc.source_of_truth}</div>
+              <div className="text-[10px] text-slate-400 mt-1">{disc.source_doc}</div>
+            </div>
+            <div className={`border rounded-md p-2.5 ${disc.status === "Open" ? "bg-red-50 border-red-200" : "bg-emerald-50 border-emerald-200"}`}>
+              <div className="text-[9px] uppercase tracking-widest font-semibold text-slate-600">Issued Policy</div>
+              <div className={`text-sm font-mono-data font-bold mt-1 ${disc.status === "Open" ? "text-red-800" : "text-emerald-800"}`}>
+                {disc.issued_value}
+              </div>
+              <div className="text-[10px] text-slate-500 mt-1">{disc.issued_doc}</div>
+            </div>
+          </div>
+          <div className="text-[11px] text-slate-600 mt-2 italic">Note: {disc.note}</div>
+        </div>
+
+        {/* Override field — quick correction */}
+        {disc.status === "Open" && (
+          <div className="px-5 py-4 border-b border-slate-200" data-testid="override-block">
+            <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-2">
+              Quick correction
+            </div>
+            <label className="text-[11px] text-slate-600 block mb-1.5">
+              Override issued value — apply this when requesting carrier correction:
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                value={overrideValue}
+                onChange={(e) => setOverrideValue(e.target.value)}
+                className="flex-1 px-2.5 py-1.5 text-sm border border-slate-300 rounded-md font-mono-data focus:outline-none focus:border-slate-900"
+                data-testid="override-input"
+              />
+              <button
+                onClick={() => {
+                  toast.success("Correction value saved", { description: `${disc.field} updated to ${overrideValue}` });
+                }}
+                className="px-3 py-1.5 text-xs bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800"
+                data-testid="apply-override-btn"
+              >
+                Save
+              </button>
+              <button
+                onClick={() => setOverrideValue(disc.source_of_truth)}
+                className="px-2 py-1.5 text-[11px] text-slate-600 hover:text-slate-900 font-semibold"
+                data-testid="use-source-btn"
+              >
+                Use source
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* AI Analysis */}
+        <div className="px-5 py-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Bot className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
+              AI Analyst · Claude Sonnet
+            </span>
+          </div>
+          {explaining && (
+            <div className="flex items-center gap-2 text-sm text-slate-500" data-testid="explaining-loader">
+              <Loader2 className="w-4 h-4 animate-spin" /> Analyzing discrepancy and policy context…
+            </div>
+          )}
+          {!explaining && explanation && (
+            <div className="markdown-body text-sm text-slate-700 leading-relaxed" data-testid="ai-explanation">
+              <ReactMarkdown components={MD_COMPONENTS}>
+                {explanation}
+              </ReactMarkdown>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer actions */}
+      <div className="border-t border-slate-200 p-4 bg-slate-50">
+        <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-2">
+          Reviewer actions
+        </div>
+        <div className="grid grid-cols-2 gap-2" data-testid="reviewer-actions">
+          <button onClick={() => onAction("accept_policy")} className="px-2.5 py-1.5 text-[11px] border border-slate-200 bg-white rounded-md font-semibold hover:bg-slate-100" data-testid="action-accept-policy">
+            Accept Policy Value
+          </button>
+          <button onClick={() => onAction("accept_source")} className="px-2.5 py-1.5 text-[11px] border border-slate-200 bg-white rounded-md font-semibold hover:bg-slate-100" data-testid="action-accept-source">
+            Accept Source Value
+          </button>
+          <button onClick={() => onAction("approve")} className="px-2.5 py-1.5 text-[11px] bg-emerald-600 text-white rounded-md font-semibold hover:bg-emerald-700" data-testid="action-approve">
+            Approve Exception
+          </button>
+          <button onClick={() => onAction("escalate")} className="px-2.5 py-1.5 text-[11px] bg-amber-600 text-white rounded-md font-semibold hover:bg-amber-700" data-testid="action-escalate">
+            Escalate
+          </button>
+          <button onClick={() => onAction("request_correction")} className="col-span-2 px-2.5 py-1.5 text-[11px] bg-slate-900 text-white rounded-md font-semibold hover:bg-slate-800" data-testid="action-request-correction">
+            Request Correction from Carrier
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -436,21 +645,7 @@ function DataRow({ k, v, flag }) {
   );
 }
 
-function FormattedMarkdown({ text }) {
-  // Minimal markdown renderer for headers & paragraphs
-  const blocks = text.split(/\n\n+/);
-  return (
-    <div className="space-y-3">
-      {blocks.map((b, i) => {
-        const hdr = b.match(/^###\s+(.*)/);
-        if (hdr) {
-          return <h3 key={i} className="font-heading text-sm font-bold uppercase tracking-wide text-slate-900 mt-3">{hdr[1]}</h3>;
-        }
-        return <p key={i} className="text-sm leading-relaxed text-slate-700 whitespace-pre-wrap">{b}</p>;
-      })}
-    </div>
-  );
-}
+function FormattedMarkdown() { return null; } // deprecated — replaced by ReactMarkdown
 
 function PickPolicy() {
   const [policies, setPolicies] = useState([]);
