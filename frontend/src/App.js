@@ -18,6 +18,7 @@ import Release from "@/pages/Release";
 import Reports from "@/pages/Reports";
 import ValidationRules from "@/pages/ValidationRules";
 import Integrations from "@/pages/Integrations";
+import Carriers from "@/pages/Carriers";
 
 function App() {
   return (
@@ -42,6 +43,7 @@ function App() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/validation-rules" element={<ValidationRules />} />
           <Route path="/integrations" element={<Integrations />} />
+          <Route path="/carriers" element={<Carriers />} />
         </Route>
       </Routes>
     </BrowserRouter>

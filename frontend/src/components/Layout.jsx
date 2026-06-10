@@ -21,6 +21,7 @@ import {
   BookOpen,
   FileText,
   Plug,
+  Building2,
 } from "lucide-react";
 
 const navSections = [
@@ -55,6 +56,7 @@ const navSections = [
   {
     label: "Configuration",
     items: [
+      { to: "/carriers", label: "Carriers", icon: Building2, testid: "nav-carriers" },
       { to: "/validation-rules", label: "Validation Rules", icon: BookOpen, testid: "nav-validation-rules" },
       { to: "/integrations", label: "Integrations", icon: Plug, testid: "nav-integrations" },
     ],

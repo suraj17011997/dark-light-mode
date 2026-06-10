@@ -23,4 +23,7 @@ export const api = {
   reports: (id) => client.get(`/policies/${id}/reports`).then((r) => r.data),
   exceptionAction: (id, discId, action) =>
     client.post(`/policies/${id}/exceptions/${discId}/action`, { action }).then((r) => r.data),
+  carriers: () => client.get("/carriers").then((r) => r.data),
+  carrier: (id) => client.get(`/carriers/${id}`).then((r) => r.data),
+  clearance: (id) => client.get(`/policies/${id}/clearance`).then((r) => r.data),
 };

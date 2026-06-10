@@ -23,6 +23,7 @@ from validation_rules import (
     DECISION_MATRIX,
     OPERATING_MODEL,
 )
+from carriers import CARRIERS, get_carrier, score_carrier
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -296,6 +297,40 @@ async def validation_rules(lob: Optional[str] = None):
 @api_router.get("/integrations")
 async def integrations():
     return INTEGRATIONS
+
+
+@api_router.get("/carriers")
+async def list_carriers():
+    return CARRIERS
+
+
+@api_router.get("/carriers/{carrier_id}")
+async def get_carrier_detail(carrier_id: str):
+    c = get_carrier(carrier_id)
+    if not c:
+        raise HTTPException(404, "Carrier not found")
+    return c
+
+
+@api_router.get("/policies/{policy_id}/clearance")
+async def policy_clearance(policy_id: str):
+    """Compute carrier appetite match for a submission."""
+    p = await db.policies.find_one({"id": policy_id}, {"_id": 0})
+    if not p:
+        raise HTTPException(404, "Policy not found")
+    results = []
+    for c in CARRIERS:
+        scoring = score_carrier(c, p)
+        results.append({
+            "carrier": {k: c[k] for k in ["id", "name", "logo_initials", "color", "am_best", "response_sla_hours", "commission_pct", "relationship", "specialty_notes"]},
+            **scoring,
+        })
+    results.sort(key=lambda r: (-r["score"], r["carrier"]["response_sla_hours"]))
+    return {
+        "policy": p,
+        "carriers": results,
+        "cleared_count": sum(1 for r in results if r["cleared"]),
+    }
 
 
 @api_router.get("/decision-matrix")
