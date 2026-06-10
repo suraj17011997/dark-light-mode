@@ -1,0 +1,139 @@
+{
+  "theme": "light",
+  "archetype": "Archetype 4: Swiss & High-Contrast",
+  "domain": "Insurance Enterprise Platform",
+  "typography": {
+    "font_family": {
+      "heading": "Chivo, sans-serif",
+      "body": "IBM Plex Sans, sans-serif",
+      "mono": "IBM Plex Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl tracking-tight font-bold",
+      "h2": "text-2xl tracking-tight font-bold",
+      "h3": "text-xl tracking-tight font-semibold",
+      "h4": "text-lg tracking-tight font-semibold",
+      "body": "text-sm leading-relaxed",
+      "body_large": "text-base leading-relaxed",
+      "caption": "text-xs tracking-wide uppercase font-semibold",
+      "data": "text-sm font-mono tracking-tight"
+    },
+    "instructions": "Avoid Inter/Space Grotesk. Headings must use Chivo with tight tracking for a structural, authoritative feel. Body text uses IBM Plex Sans for maximum legibility in dense data tables. Data values and IDs should use IBM Plex Mono."
+  },
+  "colors": {
+    "background": {
+      "default": "bg-slate-50",
+      "paper": "bg-white",
+      "subtle": "bg-slate-100"
+    },
+    "text": {
+      "primary": "text-slate-900",
+      "secondary": "text-slate-500",
+      "disabled": "text-slate-400"
+    },
+    "border": {
+      "default": "border-slate-200",
+      "focus": "ring-slate-900"
+    },
+    "brand": {
+      "primary": "bg-slate-900 text-white hover:bg-slate-800",
+      "secondary": "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50"
+    },
+    "semantic": {
+      "critical": {
+        "bg": "bg-red-50",
+        "text": "text-red-700",
+        "border": "border-red-200",
+        "icon": "text-red-600"
+      },
+      "high": {
+        "bg": "bg-orange-50",
+        "text": "text-orange-700",
+        "border": "border-orange-200",
+        "icon": "text-orange-600"
+      },
+      "medium": {
+        "bg": "bg-amber-50",
+        "text": "text-amber-700",
+        "border": "border-amber-200",
+        "icon": "text-amber-600"
+      },
+      "low": {
+        "bg": "bg-blue-50",
+        "text": "text-blue-700",
+        "border": "border-blue-200",
+        "icon": "text-blue-600"
+      },
+      "success": {
+        "bg": "bg-emerald-50",
+        "text": "text-emerald-700",
+        "border": "border-emerald-200",
+        "icon": "text-emerald-600"
+      }
+    }
+  },
+  "spacing_and_grid": {
+    "system": "Tailwind standard scale, emphasizing generous padding inside distinct containers and tight gaps within data rows.",
+    "dashboard_grid": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+    "split_pane": "grid-cols-1 lg:grid-cols-12 gap-0 border-t border-slate-200. Left pane col-span-7 border-r border-slate-200 bg-slate-50, right pane col-span-5 bg-white overflow-y-auto.",
+    "container_padding": "p-6 or p-8 for structural containers, p-4 for nested cards."
+  },
+  "components": {
+    "status_badges": {
+      "pattern": "Pill-shaped (rounded-full), subtle background, strong text. Example: px-2.5 py-0.5 text-xs font-semibold bg-red-50 text-red-700 border border-red-100."
+    },
+    "agent_timeline_cards": {
+      "pattern": "Vertical stepped list. Left side has a thin vertical line (border-l-2 border-slate-200) with a node (rounded-full bg-white border-2 border-slate-300). Right side contains a card (bg-white border border-slate-200 rounded-md p-3 shadow-sm) showing the Agent Name, timestamp, and status (e.g., Extraction Agent: Completed)."
+    },
+    "diff_comparison_rows": {
+      "pattern": "Dense flex or grid rows. Field Name on left (text-slate-500 text-sm). Then two columns: 'Source of Truth' and 'Issued Policy'. Issued Policy column highlights the discrepancy with a background color matching the severity (e.g., bg-red-50) and strikethrough/bold text to show the diff."
+    },
+    "kpi_tiles": {
+      "pattern": "Rectangular cards, no shadow, 1px border-slate-200, bg-white. Top left: Label (text-xs uppercase tracking-wide text-slate-500). Center: Massive number (text-4xl font-bold font-heading). Bottom: Trend indicator (text-sm text-emerald-600 or red-600)."
+    },
+    "data_tables": {
+      "pattern": "Flat, dense. border-collapse. th uses text-xs uppercase tracking-wide text-slate-500 border-b-2 border-slate-200. td uses text-sm py-3 border-b border-slate-100. Hover state on rows: bg-slate-50."
+    },
+    "decision_engine_banner": {
+      "pattern": "Sticky top bar in workbench. Full width, padding p-4, flex justify-between items-center. Background depends on outcome: 'Review Required' gets bg-amber-50 border-b border-amber-200, 'Auto Clear' gets bg-emerald-50 border-b border-emerald-200."
+    },
+    "sidebar_nav": {
+      "pattern": "Fixed left sidebar, w-64, bg-slate-900 text-slate-300. Active item: bg-slate-800 text-white rounded-md. Includes branding logo at top."
+    }
+  },
+  "iconography": {
+    "library": "lucide-react",
+    "instructions": "Use sharp, minimal icons. 16px (w-4 h-4) for inline data/buttons, 20px (w-5 h-5) for sidebar nav. Examples: FileText, AlertTriangle, CheckCircle, Clock, ShieldAlert, GitMerge."
+  },
+  "layouts": {
+    "executive_dashboard": {
+      "structure": "Sidebar + Main Content. Top: 4 KPI Tiles. Middle: 2 Charts (Policies in Pipeline by Stage, Auto-clear rate trend). Bottom: Exception Severity breakdown table."
+    },
+    "policy_lifecycle_pipeline": {
+      "structure": "Sidebar + Main Content. Horizontal scrolling Kanban board. 7 columns (Submission, Market Clearance, Quoting, Proposal, Binding, Issuance, Checking). Cards within columns show Policy ID, Insured Name, Premium, and LOB."
+    },
+    "policy_checking_workbench": {
+      "structure": "Sidebar + Split Pane. Top: Breadcrumbs + Decision Engine Banner. Below: Split pane (Left 60%: Document Viewer showing issued policy PDF; Right 40%: Discrepancy Panel and Agent Timeline tabs). The right pane has a sticky tab header to switch between 'Discrepancies (4)' and 'Agent Execution Log'."
+    },
+    "policy_detail_page": {
+      "structure": "Sidebar + Main Content. Header with Policy ID, Insured Name, Status Badge. Below: 2 columns. Left (2/3): Full lifecycle timeline with attached documents at each stage. Right (1/3): Summary metadata (Premium, Effective Date, Carrier, LOB)."
+    }
+  },
+  "media": {
+    "image_urls": {
+      "user_avatars": [
+        "https://images.unsplash.com/photo-1514960919797-5ff58c52e5ba?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBhdmF0YXIlMjBwb3J0cmFpdHxlbnwwfHx8fDE3ODExMDc5NjV8MA&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1581841064838-a470c740e8ee?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBhdmF0YXIlMjBwb3J0cmFpdHxlbnwwfHx8fDE3ODExMDc5NjV8MA&ixlib=rb-4.1.0&q=85",
+        "https://images.pexels.com/photos/30426363/pexels-photo-30426363.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+      ],
+      "document_placeholder": [
+        "https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwxfHxidXNpbmVzcyUyMGRvY3VtZW50JTIwcGFwZXJ8ZW58MHx8fHwxNzgxMTA3OTczfDA&ixlib=rb-4.1.0&q=85"
+      ]
+    },
+    "instructions": "Use user avatars for assigned underwriters in the Policy Detail or Pipeline. Use the document placeholder image in the left side of the split-pane Policy Checking Workbench to simulate a PDF view."
+  },
+  "testing": {
+    "instructions": "Ensure all interactive elements (buttons, links, tabs, table rows) have a `data-testid` attribute using kebab-case and role-based naming (e.g., `data-testid=\"approve-policy-button\"`)."
+  },
+  "instructions_to_main_agent": "Implement all 4 layouts as separate pages or tabs. Prioritize the 'Policy Checking Workbench' as the flagship screen. Use the split-pane layout carefully: the left side should look like a document viewer (grey background, white paper-like container in center with the document image), the right side should be the dense data panel with Discrepancies and Agent Execution Timeline. Use Chivo and IBM Plex Sans from Google Fonts. Install lucide-react. Follow the strict Swiss Brutalist aesthetic: no soft shadows, 1px borders, high contrast."
+}
