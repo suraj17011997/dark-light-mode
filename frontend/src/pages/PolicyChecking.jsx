@@ -105,11 +105,13 @@ export default function PolicyChecking() {
   const nav = useNavigate();
   const [data, setData] = useState(null);
   const [tab, setTab] = useState("discrepancies");
+  const [docTab, setDocTab] = useState("declarations");
   const [running, setRunning] = useState(false);
   const [revealedAgents, setRevealedAgents] = useState(0);
   const [selectedDisc, setSelectedDisc] = useState(null);
   const [explanation, setExplanation] = useState(null);
   const [explaining, setExplaining] = useState(false);
+  const [severityFilter, setSeverityFilter] = useState("all");
 
   useEffect(() => {
     if (!id) return;
@@ -289,42 +291,51 @@ export default function PolicyChecking() {
       {/* Split pane */}
       <div className="flex-1 grid grid-cols-12 overflow-hidden">
         {/* Left: Document viewer */}
-        <div className="col-span-7 bg-slate-100 border-r border-slate-200 overflow-y-auto p-6" data-testid="document-viewer">
-          <div className="max-w-2xl mx-auto">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="w-4 h-4 text-slate-500" />
-              <span className="text-xs font-semibold text-slate-700">DECLARATIONS_{policy.policy_number}.pdf</span>
-              <span className="text-xs text-slate-400">• Issued Policy</span>
+        <div className="col-span-7 bg-slate-100 border-r border-slate-200 overflow-y-auto flex flex-col" data-testid="document-viewer">
+          {/* Document tabs */}
+          <div className="border-b border-slate-200 bg-white px-4 sticky top-0 z-10" data-testid="document-tabs">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {DOC_TABS.map((doc) => (
+                <button
+                  key={doc.id}
+                  onClick={() => setDocTab(doc.id)}
+                  data-testid={`doc-tab-${doc.id}`}
+                  className={`px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 ${
+                    docTab === doc.id ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  <FileText className="w-3 h-3" />
+                  {doc.label}
+                  {doc.isSource && (
+                    <span className="px-1 py-0.5 text-[9px] font-mono-data bg-emerald-100 text-emerald-700 rounded uppercase tracking-wider">SoT</span>
+                  )}
+                  {doc.isIssued && (
+                    <span className="px-1 py-0.5 text-[9px] font-mono-data bg-amber-100 text-amber-700 rounded uppercase tracking-wider">Issued</span>
+                  )}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="doc-paper p-10 mb-6 rounded-sm">
-              <div className="border-b-2 border-slate-900 pb-3 mb-4">
-                <div className="font-heading text-xs uppercase tracking-widest text-slate-500">{policy.carrier}</div>
-                <div className="font-heading text-2xl font-black text-slate-900 mt-1">COMMON POLICY DECLARATIONS</div>
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="max-w-2xl mx-auto">
+              <div className="flex items-center gap-2 mb-3 text-xs">
+                <FileText className="w-4 h-4 text-slate-500" />
+                <span className="font-semibold text-slate-700 font-mono-data">
+                  {DOC_TABS.find((d) => d.id === docTab)?.filename(policy)}
+                </span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-500">{DOC_TABS.find((d) => d.id === docTab)?.subtitle}</span>
               </div>
-              <DataRow k="Policy Number" v={policy.policy_number} />
-              <DataRow k="Named Insured" v={policy.insured_name} />
-              <DataRow k="Mailing Address" v={policy.address} />
-              <DataRow k="FEIN" v={policy.fein} />
-              <DataRow k="Policy Period" v={`${policy.effective_date} to ${policy.expiration_date}`} />
-              <DataRow k="Line of Business" v={policy.lob} />
-              <DataRow k="Producer" v={policy.broker} />
-
-              <div className="mt-6 pt-4 border-t border-slate-200">
-                <div className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">Coverage Summary</div>
-                {discrepancies.slice(0, 4).map((d) => (
-                  <DataRow key={d.id} k={d.field} v={d.issued_value} flag={d.status === "Open" ? d.severity : null} />
-                ))}
+              <DocumentRenderer
+                docId={docTab}
+                policy={policy}
+                discrepancies={discrepancies}
+                highlightField={selectedDisc?.field}
+              />
+              <div className="text-xs text-slate-500 text-center py-4">
+                Page 1 of 14 · Source: {DOC_TABS.find((d) => d.id === docTab)?.source(policy)}
               </div>
-
-              <div className="mt-6 pt-4 border-t border-slate-200">
-                <div className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">Total Premium</div>
-                <div className="font-mono-data text-3xl font-bold">{formatCurrency(policy.premium)}</div>
-              </div>
-            </div>
-
-            <div className="text-xs text-slate-500 text-center pb-6">
-              Page 1 of 14 • Source: {policy.carrier} Policy Issuance System
             </div>
           </div>
         </div>
@@ -355,15 +366,47 @@ export default function PolicyChecking() {
 
           {tab === "discrepancies" && (
             <div className="p-5">
-              <div className="text-[11px] text-slate-500 mb-3 italic">
-                Click any discrepancy below to see AI-generated analysis, regulatory risk, and 5 reviewer actions.
+              {/* Severity filter chips */}
+              <div className="flex flex-wrap items-center gap-1.5 mb-3" data-testid="severity-filter">
+                {["all", "Critical", "High", "Medium", "Low", "Resolved"].map((sev) => {
+                  const count = sev === "all"
+                    ? discrepancies.length
+                    : sev === "Resolved"
+                    ? discrepancies.filter((d) => d.status === "Resolved").length
+                    : discrepancies.filter((d) => d.severity === sev && d.status === "Open").length;
+                  if (count === 0 && sev !== "all") return null;
+                  return (
+                    <button
+                      key={sev}
+                      onClick={() => setSeverityFilter(sev)}
+                      data-testid={`sev-filter-${sev}`}
+                      className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border ${
+                        severityFilter === sev
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {sev === "all" ? "All" : sev}
+                      <span className={`ml-1.5 font-mono-data ${severityFilter === sev ? "opacity-70" : "text-slate-400"}`}>{count}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <div className="space-y-3" data-testid="discrepancies-list">
-              {discrepancies.map((d) => (
+              <div className="text-[11px] text-slate-500 mb-3 italic">
+                Click any discrepancy to see AI analysis + 5 reviewer actions.
+              </div>
+              <div className="space-y-2" data-testid="discrepancies-list">
+              {discrepancies
+                .filter((d) => {
+                  if (severityFilter === "all") return true;
+                  if (severityFilter === "Resolved") return d.status === "Resolved";
+                  return d.severity === severityFilter && d.status === "Open";
+                })
+                .map((d) => (
                 <button
                   key={d.id}
                   onClick={() => explainDiscrepancy(d)}
-                  className={`w-full text-left border rounded-md p-3 hover:border-slate-900 hover:shadow-sm transition-all group ${
+                  className={`w-full text-left border rounded-md p-2.5 hover:border-slate-900 hover:shadow-sm transition-all group ${
                     d.status === "Resolved" ? "border-emerald-200 bg-emerald-50/30" : "border-slate-200 bg-white"
                   }`}
                   data-testid={`disc-${d.id}`}
@@ -646,6 +689,195 @@ function DataRow({ k, v, flag }) {
 }
 
 function FormattedMarkdown() { return null; } // deprecated — replaced by ReactMarkdown
+
+const DOC_TABS = [
+  {
+    id: "declarations",
+    label: "Declarations",
+    isIssued: true,
+    filename: (p) => `DECLARATIONS_${p.policy_number}.pdf`,
+    subtitle: "Issued Policy",
+    source: (p) => `${p.carrier} Policy Issuance System`,
+  },
+  {
+    id: "binder",
+    label: "Binder",
+    isSource: true,
+    filename: (p) => `BINDER_${p.binder_id || p.policy_number}.pdf`,
+    subtitle: "Underwriter Approved Binder",
+    source: () => "Underwriting · Binder Repository",
+  },
+  {
+    id: "acord",
+    label: "ACORD 125",
+    isSource: true,
+    filename: (p) => `ACORD_125_${p.submission_id}.pdf`,
+    subtitle: "Commercial Insurance Application",
+    source: () => "Broker submission package",
+  },
+  {
+    id: "rating",
+    label: "Rating Worksheet",
+    isSource: true,
+    filename: (p) => `RATING_${p.policy_number}.xlsx`,
+    subtitle: "Premium Components",
+    source: (p) => `${p.carrier} Rating Engine`,
+  },
+  {
+    id: "memo",
+    label: "Underwriter Memo",
+    isSource: true,
+    filename: (p) => `MEMO_${p.submission_id}.docx`,
+    subtitle: "Underwriting Notes",
+    source: (p) => p.underwriter.name,
+  },
+];
+
+function highlightClass(field, highlightField) {
+  if (!highlightField) return "";
+  return field.toLowerCase().includes(highlightField.toLowerCase().split(" ")[0])
+    ? "bg-amber-100 -mx-2 px-2 ring-2 ring-amber-300 rounded"
+    : "";
+}
+
+function DocumentRenderer({ docId, policy, discrepancies, highlightField }) {
+  if (docId === "declarations") {
+    return (
+      <div className="doc-paper p-10 mb-2 rounded-sm">
+        <div className="border-b-2 border-slate-900 pb-3 mb-4">
+          <div className="font-heading text-xs uppercase tracking-widest text-slate-500">{policy.carrier}</div>
+          <div className="font-heading text-2xl font-black text-slate-900 mt-1">COMMON POLICY DECLARATIONS</div>
+        </div>
+        <DataRow k="Policy Number" v={policy.policy_number} />
+        <DataRow k="Named Insured" v={policy.insured_name} />
+        <DataRow k="Mailing Address" v={policy.address} />
+        <DataRow k="FEIN" v={policy.fein} />
+        <DataRow k="Policy Period" v={`${policy.effective_date} to ${policy.expiration_date}`} />
+        <DataRow k="Line of Business" v={policy.lob} />
+        <DataRow k="Producer" v={policy.broker} />
+
+        <div className="mt-6 pt-4 border-t border-slate-200">
+          <div className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">Coverage Summary</div>
+          {discrepancies.slice(0, 5).map((d) => (
+            <div key={d.id} className={highlightClass(d.field, highlightField)}>
+              <DataRow k={d.field} v={d.issued_value} flag={d.status === "Open" ? d.severity : null} />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 pt-4 border-t border-slate-200">
+          <div className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">Total Premium</div>
+          <div className="font-mono-data text-3xl font-bold">{formatCurrency(policy.premium)}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (docId === "binder") {
+    return (
+      <div className="doc-paper p-10 mb-2 rounded-sm border-l-4 border-l-emerald-500">
+        <div className="border-b-2 border-emerald-700 pb-3 mb-4 flex items-center justify-between">
+          <div>
+            <div className="font-heading text-xs uppercase tracking-widest text-emerald-700">Source of Truth</div>
+            <div className="font-heading text-2xl font-black text-slate-900 mt-1">INSURANCE BINDER</div>
+          </div>
+          <div className="text-xs font-mono-data text-slate-500">{policy.binder_id || `BND-${policy.id.slice(-4)}`}</div>
+        </div>
+        <DataRow k="Insured" v={policy.insured_name} />
+        <DataRow k="Effective Date" v={policy.effective_date} />
+        <DataRow k="Expiration Date" v={policy.expiration_date} />
+        <DataRow k="Carrier" v={policy.carrier} />
+        <DataRow k="LOB" v={policy.lob} />
+
+        <div className="mt-6 pt-4 border-t border-slate-200">
+          <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-2">Approved Coverage Terms</div>
+          {discrepancies.slice(0, 5).map((d) => (
+            <div key={d.id} className={highlightClass(d.field, highlightField)}>
+              <DataRow k={d.field} v={d.source_of_truth} />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 pt-4 border-t border-slate-200 text-xs text-slate-600 italic">
+          Signed by underwriter: {policy.underwriter.name} · This binder constitutes binding authorization pending final policy issuance.
+        </div>
+      </div>
+    );
+  }
+
+  if (docId === "acord") {
+    return (
+      <div className="doc-paper p-10 mb-2 rounded-sm">
+        <div className="border-b-2 border-slate-900 pb-3 mb-4">
+          <div className="font-heading text-xs uppercase tracking-widest text-slate-500">ACORD 125 (2016/03)</div>
+          <div className="font-heading text-xl font-black text-slate-900 mt-1">COMMERCIAL INSURANCE APPLICATION</div>
+        </div>
+        <DataRow k="Applicant Name" v={policy.insured_name} />
+        <DataRow k="FEIN" v={policy.fein} />
+        <DataRow k="Mailing Address" v={policy.address} />
+        <DataRow k="Industry" v={policy.industry} />
+        <DataRow k="Producer Name" v={policy.broker} />
+        <DataRow k="Submission #" v={policy.submission_id} />
+        <DataRow k="Requested Effective Date" v={policy.effective_date} />
+        <DataRow k="Years in Business" v="14 years" />
+        <DataRow k="# of Employees" v="142" />
+        <DataRow k="Annual Revenue" v={formatCurrency(policy.premium * 80)} />
+      </div>
+    );
+  }
+
+  if (docId === "rating") {
+    return (
+      <div className="doc-paper p-10 mb-2 rounded-sm">
+        <div className="border-b-2 border-slate-900 pb-3 mb-4">
+          <div className="font-heading text-xs uppercase tracking-widest text-slate-500">{policy.carrier} · Rating Engine</div>
+          <div className="font-heading text-xl font-black text-slate-900 mt-1">RATING WORKSHEET</div>
+        </div>
+        <DataRow k="Base Manual Premium" v={formatCurrency(Math.round(policy.premium * 0.88))} />
+        <DataRow k="Class Code Adjustment" v={`+${formatCurrency(Math.round(policy.premium * 0.06))}`} />
+        <DataRow k="Experience Modifier" v="0.95" />
+        <DataRow k="Schedule Credit" v="-3.0%" />
+        <DataRow k="Terrorism (TRIA)" v={formatCurrency(Math.round(policy.premium * 0.02))} />
+        <DataRow k="State Surcharges" v={formatCurrency(Math.round(policy.premium * 0.015))} />
+        <DataRow k="Broker Commission" v={`${policy.broker === "Aon Risk Services" ? 12 : policy.broker === "Marsh McLennan" ? 13 : 10}%`} />
+        <div className="mt-4 pt-3 border-t-2 border-slate-900">
+          <DataRow k="Total Calculated Premium" v={formatCurrency(policy.premium)} />
+        </div>
+      </div>
+    );
+  }
+
+  if (docId === "memo") {
+    return (
+      <div className="doc-paper p-10 mb-2 rounded-sm">
+        <div className="border-b-2 border-slate-900 pb-3 mb-4">
+          <div className="font-heading text-xs uppercase tracking-widest text-slate-500">Internal Memorandum</div>
+          <div className="font-heading text-xl font-black text-slate-900 mt-1">UNDERWRITER NOTES</div>
+        </div>
+        <DataRow k="From" v={policy.underwriter.name} />
+        <DataRow k="Submission" v={policy.submission_id} />
+        <DataRow k="Date" v={new Date(policy.updated_at).toLocaleDateString()} />
+        <div className="mt-6 text-sm text-slate-700 leading-relaxed space-y-3">
+          <p>
+            <strong>Account overview:</strong> {policy.insured_name} ({policy.industry}) is a stable {policy.lob} risk
+            with acceptable loss history and standard exposures. Recommended for quote with the carrier&apos;s preferred rate tier.
+          </p>
+          <p>
+            <strong>Special conditions:</strong> Approved with waiver of subrogation endorsement and additional insured schedule
+            attached per broker request. TRIA election confirmed.
+          </p>
+          {discrepancies.slice(0, 3).map((d) => (
+            <p key={d.id} className={highlightClass(d.field, highlightField)}>
+              <strong>{d.field}:</strong> Source-of-truth value is <span className="font-mono-data">{d.source_of_truth}</span>. {d.note}
+            </p>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
 
 function PickPolicy() {
   const [policies, setPolicies] = useState([]);

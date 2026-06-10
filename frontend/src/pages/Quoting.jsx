@@ -81,6 +81,7 @@ export default function Quoting() {
   const [policies, setPolicies] = useState([]);
   const [selected, setSelected] = useState(null);
   const [selectedQuote, setSelectedQuote] = useState(0);
+  const [view, setView] = useState("cards");
   const nav = useNavigate();
 
   useEffect(() => {
@@ -176,7 +177,40 @@ export default function Quoting() {
                 </div>
               </div>
 
-              {/* Quote comparison cards */}
+              {/* View toggle */}
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
+                  {quotes.length} carrier quote{quotes.length !== 1 ? "s" : ""} received
+                </div>
+                <div className="inline-flex bg-slate-100 rounded-md p-0.5" data-testid="quote-view-toggle">
+                  <button
+                    onClick={() => setView("cards")}
+                    data-testid="view-cards"
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded ${view === "cards" ? "bg-white shadow text-slate-900" : "text-slate-500"}`}
+                  >
+                    Cards
+                  </button>
+                  <button
+                    onClick={() => setView("table")}
+                    data-testid="view-table"
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded ${view === "table" ? "bg-white shadow text-slate-900" : "text-slate-500"}`}
+                  >
+                    Compare table
+                  </button>
+                </div>
+              </div>
+
+              {view === "table" && (
+                <QuoteCompareTable
+                  quotes={quotes}
+                  selectedQuote={selectedQuote}
+                  setSelectedQuote={setSelectedQuote}
+                  targetPremium={selected.premium}
+                />
+              )}
+
+              {view === "cards" && (
+              /* Quote comparison cards */
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="quote-comparison">
                 {quotes.map((q, idx) => (
                   <div
@@ -294,6 +328,7 @@ export default function Quoting() {
                   </div>
                 ))}
               </div>
+              )}
 
               <div className="mt-4 bg-slate-900 text-slate-100 rounded-md p-4 flex items-start gap-3" data-testid="ai-quote-insight">
                 <Sparkles className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
@@ -322,4 +357,97 @@ function Stat({ label, value }) {
       <div className="font-mono-data text-sm font-bold text-slate-900 mt-1">{value}</div>
     </div>
   );
+}
+
+
+function QuoteCompareTable({ quotes, selectedQuote, setSelectedQuote, targetPremium }) {
+  const minPremium = Math.min(...quotes.map((q) => q.premium));
+  const minDeductible = Math.min(...quotes.map((q) => q.deductible));
+  const maxCommission = Math.max(...quotes.map((q) => q.commission));
+  return (
+    <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
+      <table className="w-full" data-testid="compare-table">
+        <thead>
+          <tr className="border-b-2 border-slate-200 bg-slate-50">
+            <Th className="sticky left-0 bg-slate-50">Carrier</Th>
+            <Th>Status</Th>
+            <Th className="text-right">Premium</Th>
+            <Th className="text-right">vs Target</Th>
+            <Th className="text-right">Deductible</Th>
+            <Th className="text-right">Limits</Th>
+            <Th className="text-right">Commission</Th>
+            <Th>Rules</Th>
+            <Th>Response</Th>
+            <Th className="text-right">Action</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {quotes.map((q, idx) => (
+            <tr
+              key={q.carrier}
+              className={`border-b border-slate-100 hover:bg-slate-50 ${idx === selectedQuote ? "bg-slate-50" : ""}`}
+              data-testid={`compare-row-${idx}`}
+            >
+              <td className="px-4 py-3 sticky left-0 bg-inherit">
+                <div className="flex items-center gap-2">
+                  <Calculator className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="font-semibold text-slate-900 text-sm">{q.carrier}</span>
+                  {q.recommended && <span className="text-[9px] uppercase font-bold tracking-widest text-emerald-700">Best</span>}
+                </div>
+              </td>
+              <td className="px-4 py-3">
+                {q.eligible ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-semibold">
+                    <ShieldCheck className="w-3 h-3" /> Eligible
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-red-700 font-semibold">
+                    <AlertTriangle className="w-3 h-3" /> Fails {q.rules_total - q.rules_passed}
+                  </span>
+                )}
+              </td>
+              <td className="px-4 py-3 text-right">
+                <span className={`font-mono-data text-sm font-bold ${q.premium === minPremium ? "text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded" : "text-slate-900"}`}>
+                  {formatCurrency(q.premium)}
+                </span>
+              </td>
+              <td className={`px-4 py-3 text-right font-mono-data text-xs font-semibold ${q.premium < targetPremium ? "text-emerald-600" : "text-red-600"}`}>
+                {q.premium < targetPremium ? "−" : "+"}{formatCurrency(Math.abs(q.premium - targetPremium))}
+              </td>
+              <td className="px-4 py-3 text-right">
+                <span className={`font-mono-data text-sm ${q.deductible === minDeductible ? "text-emerald-700 font-bold" : "text-slate-700"}`}>
+                  {formatCurrency(q.deductible)}
+                </span>
+              </td>
+              <td className="px-4 py-3 text-right font-mono-data text-xs text-slate-600">
+                $1M / $2M
+              </td>
+              <td className="px-4 py-3 text-right">
+                <span className={`font-mono-data text-sm ${q.commission === maxCommission ? "text-emerald-700 font-bold" : "text-slate-700"}`}>
+                  {q.commission}%
+                </span>
+              </td>
+              <td className="px-4 py-3">
+                <span className="text-xs font-mono-data font-semibold">{q.rules_passed}/{q.rules_total}</span>
+              </td>
+              <td className="px-4 py-3 text-xs text-slate-500 font-mono-data">{q.response_time}</td>
+              <td className="px-4 py-3 text-right">
+                <button
+                  onClick={() => setSelectedQuote(idx)}
+                  className={`px-2.5 py-1 text-[11px] rounded-md font-semibold ${idx === selectedQuote ? "bg-slate-900 text-white" : "border border-slate-200 hover:bg-slate-100"}`}
+                  data-testid={`compare-select-${idx}`}
+                >
+                  {idx === selectedQuote ? "Selected" : "Select"}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Th({ children, className = "" }) {
+  return <th className={`text-left text-[10px] uppercase tracking-widest text-slate-500 font-semibold px-4 py-3 ${className}`}>{children}</th>;
 }

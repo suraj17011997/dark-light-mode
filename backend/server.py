@@ -53,6 +53,11 @@ class PolicySummary(BaseModel):
     broker: str
     updated_at: str
     decision: Optional[str] = None
+    submission_id: Optional[str] = None
+    binder_id: Optional[str] = None
+    fein: Optional[str] = None
+    address: Optional[str] = None
+    created_at: Optional[str] = None
 
 
 class Discrepancy(BaseModel):
